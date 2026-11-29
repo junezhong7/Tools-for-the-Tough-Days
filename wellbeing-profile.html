@@ -8,6 +8,17 @@
   <meta name="description" content="Answer a short questionnaire to see your free Wellbeing Profile summary, with an optional personalised full report and wellbeing resource subscriptions." />
   <!-- Design preview: keep out of search results until the live version replaces it. -->
   <meta name="robots" content="noindex" />
+  <!-- Google tag (gtag.js), same property as the other pages. -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VZVJ1JE6CR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    // page_location is read now, before the page tidies return links (history.replaceState), so the email's utm_* tags reach GA4.
+    // Sand/dev/local visits are marked debug_mode: they show in DebugView and the Developer traffic filter can exclude them.
+    gtag('config', 'G-VZVJ1JE6CR', location.hostname === 'www.toolsforthetoughdays.com.au' ? {page_location: location.href} : {page_location: location.href, debug_mode: true});
+  </script>
+  <script src="/scripts/utm-tracker.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
   <style>
     /* Site crisis bar + nav, same rules as index.html */
@@ -371,6 +382,19 @@
 const root=document.getElementById('wellbeing-sketch');
 const data=JSON.parse(document.getElementById('ws-source-data').textContent);
 const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];
+// GA4 funnel events (Nic, 28 Nov 2026). Only the step reached is sent: never answers, scores, driver names or safety responses.
+// once: count the step a single time per page load (reviewing answers and resubmitting is not a second completion).
+const REPORT_PRICE=39.95,trackedOnce=new Set();
+function track(name,params,once){
+ if(once){if(trackedOnce.has(name))return;trackedOnce.add(name);}
+ try{if(typeof gtag==='function')gtag('event',name,params||{});}catch(e){}
+}
+// For events sent just before leaving the page: continue once GA4 has the hit, or after 1 s if it is blocked.
+function trackThenGo(name,params,go){
+ let gone=false;const next=()=>{if(!gone){gone=true;go();}};
+ setTimeout(next,1000);
+ track(name,Object.assign({},params,{event_callback:next,event_timeout:1000}));
+}
 // driverPreview: the driver whose content is shown (BP only as the journey/report example until a result exists).
 // result/safety/stage come from /api/wellbeing-score.php and live in memory only. Answers are saved only when the visitor buys the full report (see the launch module below).
 // eligible: the three "Before you start" boxes were ticked this visit (not saved; asked again on the next visit).
@@ -438,6 +462,8 @@ function renderSummaryState(){
  q('#ws-primary-choice').hidden=!choosing;
  if(choosing)renderChoice();
  q('#ws-summary-result').hidden=!(r&&!restricted&&(state.stage==='single'||none));
+ // Primary driver, its video and the summary are on screen (after any near-tie choice or safety check).
+ if(r&&!restricted&&state.stage==='single'&&state.screen==='summary')track('wellbeing_profile_result_viewed',{},true);
  q('#ws-recent-change').hidden=!(r&&r.recent_change);
  q('#ws-no-primary').hidden=!none;
  if(none){
@@ -469,6 +495,7 @@ async function requestScore(){
   const res=await fetch('/api/wellbeing-score.php',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({answers:payload})});
   const r=await res.json().catch(()=>null);
   if(!res.ok||!r||!r.primary||!r.safety)throw new Error('score');
+  track('wellbeing_profile_completed',{},true);
   applyScore(r);render();save();
   root.scrollIntoView({block:'start'});
  }catch(e){q('#ws-question-status').textContent='We couldn’t create your summary just now. Please check your connection and try again.';}
@@ -497,7 +524,7 @@ function entryConfirmed(){
 root.addEventListener('click',e=>{if(!e.target.closest('[data-entry-unsafe]'))return;e.preventDefault();state.safety='crisis';state.screen='summary';render();root.scrollIntoView({block:'start'});});
 root.addEventListener('change',e=>{if(e.target.closest('#ws-entry'))q('#ws-entry-status').textContent='';});
 root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-if(b.dataset.screen||b.dataset.go){const to=b.dataset.screen||b.dataset.go;if(to!=='questionnaire'||entryConfirmed()){state.screen=to;render();save();}}
+if(b.dataset.screen||b.dataset.go){const to=b.dataset.screen||b.dataset.go;if(to!=='questionnaire'||entryConfirmed()){if(to==='questionnaire')track('wellbeing_profile_started',{},true);state.screen=to;render();save();}}
 if(b.dataset.section){state.section=Number(b.dataset.section);render();save();}
 if(b.hasAttribute('data-prev')||b.hasAttribute('data-next')){state.section+=b.hasAttribute('data-next')?1:-1;render();save();}
 if(b.dataset.phase!==undefined){state.phase=Number(b.dataset.phase);renderJourneyPhase();save();}
@@ -505,9 +532,11 @@ if(b.hasAttribute('data-edit-goals')){questionIndex=visibleQuestions().findIndex
 if(b.hasAttribute('data-language')&&state.resultFit!=='unconfirmed'){state.neutral=!state.neutral;render();save();}
 
 
-if(b.hasAttribute('data-fit')){state.resultFit='fits';render();}
-if(b.hasAttribute('data-disagree')){state.resultFit='disagrees';render();}
-if(b.hasAttribute('data-unconfirmed')){state.resultFit='unconfirmed';render();}
+if(b.hasAttribute('data-fit')||b.hasAttribute('data-disagree')||b.hasAttribute('data-unconfirmed')){
+ const fit=b.hasAttribute('data-fit')?'fits':b.hasAttribute('data-disagree')?'disagrees':'unconfirmed';
+ if(state.resultFit!==fit)track('wellbeing_profile_fit_feedback',{fit:fit==='fits'?'yes':fit==='disagrees'?'no':'unconfirmed'});
+ state.resultFit=fit;render();
+}
 if(b.hasAttribute('data-review-answers')){state.screen='questionnaire';questionIndex=0;render();save();}
 if(b.dataset.safety){state.safety=b.dataset.safety==='yes'?'cleared':'crisis';render();root.scrollIntoView({block:'start'});}
 if(b.hasAttribute('data-choice-continue')&&state.chosen){state.driverPreview=state.chosen;state.stage='single';state.resultFit='pending';render();root.scrollIntoView({block:'start'});}
@@ -800,14 +829,27 @@ function renderRealReport(){
  q('[data-real-prev]').disabled=launch.realSection===0;q('[data-real-next]').disabled=launch.realSection===sections.length-1;
 }
 function setReport(r){launch.report=r||null;if(r){launch.cancelledRun=null;}render();}
+const REPORT_ITEM={item_id:'wellbeing_report',item_name:'Full Wellbeing Profile Report',price:REPORT_PRICE,quantity:1};
 async function saveAndCheckout(payload){
  const r=await reportApi('POST',payload);
  if(r.status===401){
   try{sessionStorage.setItem(PENDING_REPORT,JSON.stringify(payload));}catch(e){}
-  location.href='/login.html?redirect='+encodeURIComponent('/wellbeing-profile.html?resume=report');return;
+  const signIn='/login.html?redirect='+encodeURIComponent('/wellbeing-profile.html?resume=report');
+  trackThenGo('wellbeing_profile_sign_in_required',{},()=>{location.href=signIn;});return;
  }
- if(r.ok&&r.data&&r.data.checkout_url){try{sessionStorage.removeItem(PENDING_REPORT);}catch(e){}location.href=r.data.checkout_url;return;}
+ if(r.ok&&r.data&&r.data.checkout_url){
+  try{sessionStorage.removeItem(PENDING_REPORT);}catch(e){}
+  const url=r.data.checkout_url;
+  trackThenGo('wellbeing_profile_checkout_started',{currency:'AUD',value:REPORT_PRICE,items:[REPORT_ITEM]},()=>{location.href=url;});return;
+ }
  throw new Error(r.data&&r.data.message?r.data.message:'save');
+}
+// Sent only after the server has confirmed the payment with Stripe. The Checkout Session id is the
+// transaction id, so GA4 can drop a repeat; sessionStorage stops this tab sending it twice.
+function trackPurchase(sessionId){
+ const key='wp_ga_purchase_'+sessionId;
+ try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1');}catch(e){}
+ track('purchase',{transaction_id:sessionId,currency:'AUD',value:REPORT_PRICE,items:[REPORT_ITEM]});
 }
 async function buyReport(){
  const primary=acceptedPrimary();if(!primary||launch.buyBusy)return;
@@ -827,7 +869,7 @@ async function confirmPurchase(sessionId){
  say('#ws-report-status','Confirming your payment…');
  for(let attempt=0;attempt<4;attempt++){
   try{const r=await reportApi('GET',null,'?session_id='+encodeURIComponent(sessionId));
-   if(r.ok&&r.data&&r.data.report){launch.realSection=0;setReport(r.data.report);say('#ws-real-status',r.data.report.emailed_at?'We’ve also emailed you a copy.':'');return;}
+   if(r.ok&&r.data&&r.data.report){trackPurchase(sessionId);launch.realSection=0;setReport(r.data.report);say('#ws-real-status',r.data.report.emailed_at?'We’ve also emailed you a copy.':'');return;}
    if(r.status===401){say('#ws-report-status','Please sign in to see your report.');return;}
   }catch(e){}
   await new Promise(done=>setTimeout(done,2500));
@@ -911,6 +953,8 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
 (()=>{
  const params=new URLSearchParams(location.search);
  const session=params.get('report_session'),cancelled=params.get('report_cancelled'),resume=params.get('resume'),view=params.get('view'),subscribed=params.get('subscribed');
+ // Every load counts as a visit; return_from separates first arrivals ("none") from coming back after checkout or sign-in.
+ track('wellbeing_profile_view',{return_from:session?'checkout':cancelled?'checkout_cancelled':resume?'sign_in':subscribed?'subscription':'none'});
  // A plain view= link first; return links from checkout and sign-in decide the screen after it.
  if(['report','resources','offer','interest'].includes(view))state.screen=view;
  if(cancelled&&/^\d+$/.test(cancelled)){launch.cancelledRun=cancelled;state.screen='offer';}
