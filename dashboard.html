@@ -30,6 +30,23 @@ src="https://www.facebook.com/tr?id=1022504650555050&ev=PageView&noscript=1"/>
 <!-- End Meta Pixel Code -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>My Account, Tools for the Tough Days</title>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VZVJ1JE6CR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-VZVJ1JE6CR');
+  </script>
+  <script src="/scripts/utm-tracker.js"></script>
+  <!-- Microsoft Clarity (personal details on this page carry data-clarity-mask) -->
+  <script type="text/javascript">
+    (function(c,l,a,r,i,t,y){
+      c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+      t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+      y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "waf821qhxo");
+  </script>
   <link rel="icon" type="image/png" href="data/TOUGH%20DAYS_LOGO.png" />
   <link rel="manifest" href="/manifest.json" />
   <meta name="theme-color" content="#26777B" />
@@ -507,15 +524,15 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <div class="loading" id="loadingState">Loading your account</div>
 
     <div id="dashboardContent" style="display:none">
-      <h1 class="page-title" id="welcomeTitle">My Account</h1>
-      <p class="page-sub" id="accountEmail"></p>
+      <h1 class="page-title" id="welcomeTitle" data-clarity-mask="true">My Account</h1>
+      <p class="page-sub" id="accountEmail" data-clarity-mask="true"></p>
 
       <!-- MOOD TRACKER -->
       <div class="card">
         <div class="card-head">
           <div class="card-title">Mood Tracker</div>
         </div>
-        <div class="mood-card-wrap" id="moodCardWrap">
+        <div class="mood-card-wrap" id="moodCardWrap" data-clarity-mask="true">
           <div id="moodContent"></div>
           <div class="mood-lock-overlay" id="moodLockOverlay">
             <div class="mood-lock-title">Subscribe to unlock your Mood Tracker</div>
@@ -616,19 +633,19 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
           <div class="plans-footer">Need the full business breakdown or annual EAP bundle details? <a href="/business.html">View all business options</a></div>
         </div>
-        <div id="subContent"></div>
+        <div id="subContent" data-clarity-mask="true"></div>
       </div>
 
       <!-- PAYMENT HISTORY -->
       <div class="card">
         <div class="card-title">Payment History</div>
-        <div id="payContent"></div>
+        <div id="payContent" data-clarity-mask="true"></div>
       </div>
 
       <!-- CHANGE PASSWORD -->
       <div class="card">
         <div class="card-title" style="margin-bottom:14px;">Change Password</div>
-        <div class="pw-form">
+        <div class="pw-form" data-clarity-mask="true">
           <div class="pw-field">
             <label class="pw-label" for="currentPassword">Current password</label>
             <input type="password" id="currentPassword" class="pw-input" autocomplete="current-password" placeholder="Enter current password" />
@@ -649,7 +666,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <div class="card danger-zone">
         <div class="danger-title">Danger Zone</div>
         <p class="danger-copy">Permanently delete your account and all related data. This cannot be undone. Active subscriptions are cancelled before deletion.</p>
-        <div class="danger-controls">
+        <div class="danger-controls" data-clarity-mask="true">
           <input type="password" id="deleteAccountPassword" class="danger-input" placeholder="Enter your password to confirm" autocomplete="current-password" />
           <button id="btnDeleteAccount" class="btn-delete-account" type="button">Delete My Account</button>
         </div>
@@ -659,7 +676,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
   <div class="toast" id="toast"></div>
   <div class="welcome-popup" id="welcomePopup" role="status" aria-live="polite">
-    <div class="welcome-popup-title" id="welcomePopupTitle">Welcome back</div>
+    <div class="welcome-popup-title" id="welcomePopupTitle" data-clarity-mask="true">Welcome back</div>
     <div class="welcome-popup-copy">Great to see you.</div>
   </div>
 

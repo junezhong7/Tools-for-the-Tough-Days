@@ -2,6 +2,29 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script>
+  // Keep secrets out of analytics: GTM, Meta Pixel, GA4 and Clarity all record the page address, so
+  // ?token= is moved out of the address bar before any of them loads. The page reads it back with
+  // tttdUrlSecret(name). It is kept for this tab only, so a reload or Back still works; a fresh visit
+  // without it starts clean.
+  (function (names) {
+    var key = 'tttd_url_secret:' + location.pathname, store = {};
+    try { store = JSON.parse(sessionStorage.getItem(key) || '{}') || {}; } catch (e) {}
+    try {
+      var u = new URL(location.href), moved = false;
+      names.forEach(function (n) { var v = u.searchParams.get(n); if (v !== null) { store[n] = v; u.searchParams.delete(n); moved = true; } });
+      var nav = ((performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {}).type;
+      if (moved) {
+        try { sessionStorage.setItem(key, JSON.stringify(store)); } catch (e) {}
+        history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+      } else if (nav !== 'reload' && nav !== 'back_forward') {
+        store = {}; try { sessionStorage.removeItem(key); } catch (e) {}
+      }
+    } catch (e) {}
+    window.tttdUrlSecret = function (n) { return store[n] || ''; };
+    window.tttdUrlSecret.clear = function () { store = {}; try { sessionStorage.removeItem(key); } catch (e) {} };
+  })(['token']);
+</script>
 <!-- Google Tag Manager -->
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
@@ -30,6 +53,23 @@ src="https://www.facebook.com/tr?id=1022504650555050&ev=PageView&noscript=1"/>
 <!-- End Meta Pixel Code -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Resource Video</title>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VZVJ1JE6CR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-VZVJ1JE6CR');
+  </script>
+  <script src="/scripts/utm-tracker.js"></script>
+  <!-- Microsoft Clarity (personal details on this page carry data-clarity-mask) -->
+  <script type="text/javascript">
+    (function(c,l,a,r,i,t,y){
+      c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+      t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+      y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "waf821qhxo");
+  </script>
   <link rel="icon" type="image/png" href="data/TOUGH%20DAYS_LOGO.png" />
   <style>
     :root {
@@ -134,7 +174,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
   <script>
     (function initSecureVideoPlayer() {
-      const token = new URLSearchParams(window.location.search).get('token') || '';
+      const token = (window.tttdUrlSecret && tttdUrlSecret('token')) || new URLSearchParams(window.location.search).get('token') || '';
       const video = document.getElementById('resourceVideo');
       const status = document.getElementById('status');
       const resourceName = document.getElementById('resourceName');
