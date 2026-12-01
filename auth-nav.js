@@ -223,6 +223,7 @@
     if (loggedIn && firstName && dashboard) {
       var greeting = document.createElement('span');
       greeting.id = 'navGreeting';
+      greeting.setAttribute('data-clarity-mask', 'true'); // keep names out of Clarity recordings
       greeting.textContent = 'Hi, ' + firstName;
       greeting.style.cssText = 'font-size:13px; color:var(--warm-grey); white-space:nowrap;';
       dashboard.parentNode.insertBefore(greeting, dashboard);

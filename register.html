@@ -38,6 +38,14 @@ src="https://www.facebook.com/tr?id=1022504650555050&ev=PageView&noscript=1"/>
 </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Create Account, Tools for the Tough Days</title>
+  <!-- Microsoft Clarity (personal details on this page carry data-clarity-mask) -->
+  <script type="text/javascript">
+    (function(c,l,a,r,i,t,y){
+      c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+      t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+      y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "waf821qhxo");
+  </script>
   <link rel="icon" type="image/png" href="data/TOUGH%20DAYS_LOGO.png" />
   <script src="/scripts/utm-tracker.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -428,19 +436,19 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
       <div class="divider"><span>or sign up with email</span></div>
 
-      <div class="field" id="field-name">
+      <div class="field" id="field-name" data-clarity-mask="true">
         <label for="full_name">Full name</label>
         <input type="text" id="full_name" name="full_name" placeholder="Nic Psychologist" autocomplete="name" />
         <p class="field-error" id="name-error">Please enter your full name.</p>
       </div>
 
-      <div class="field" id="field-email">
+      <div class="field" id="field-email" data-clarity-mask="true">
         <label for="email">Email address</label>
         <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" />
         <p class="field-error" id="email-error">Please enter a valid email address.</p>
       </div>
 
-      <div class="field" id="field-password">
+      <div class="field" id="field-password" data-clarity-mask="true">
         <label for="password">Password</label>
         <div class="password-wrapper">
           <input type="password" id="password" name="password" placeholder="At least 8 characters" autocomplete="new-password" />
@@ -459,7 +467,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <label for="is_business_user">I am signing up as a business user</label>
       </div>
 
-      <div class="field business-name-wrap" id="businessNameWrap">
+      <div class="field business-name-wrap" id="businessNameWrap" data-clarity-mask="true">
         <label for="business_name">Business name</label>
         <input type="text" id="business_name" name="business_name" placeholder="Your business name" autocomplete="organization" />
         <p class="field-error" id="business-name-error">Business name is required for business users.</p>
