@@ -7,10 +7,11 @@
  * unsubscribe into our DB (users + lead_magnet_signups newsletter_opt_in).
  * A spam complaint is treated as an unsubscribe.
  *
- * Register in Brevo → Settings → Webhooks → Marketing webhook:
- *   https://www.toolsforthetoughdays.com.au/webhooks/brevo.php?secret=<BREVO_WEBHOOK_SECRET>
+ * Registered in Brevo → Settings → Campaigns → Webhooks → Outbound webhook:
+ *   URL  https://www.toolsforthetoughdays.com.au/webhooks/brevo.php
+ *   Authentication method "Token" = BREVO_WEBHOOK_SECRET (sent as Authorization)
  *   Events: Unsubscribed, Marked as spam
- * The secret can also be sent as  Authorization: Bearer <BREVO_WEBHOOK_SECRET>.
+ * ?secret=<BREVO_WEBHOOK_SECRET> in the URL also works.
  *
  * Accepts a single event object or a batch (JSON array of events).
  * No confirmation email is sent: Brevo already showed the person its own
@@ -28,8 +29,9 @@ foreach ((function_exists('getallheaders') ? getallheaders() : []) as $name => $
         $auth = trim((string) $value);
     }
 }
-$provided = str_starts_with($auth, 'Bearer ')
-    ? trim(substr($auth, 7))
+// Brevo's "Token" authentication: accept the header with or without "Bearer ".
+$provided = $auth !== ''
+    ? trim((string) preg_replace('/^Bearer\s+/i', '', $auth))
     : (string) ($_GET['secret'] ?? '');
 if ($secret === '' || !hash_equals($secret, $provided)) {
     if ($secret === '') {
