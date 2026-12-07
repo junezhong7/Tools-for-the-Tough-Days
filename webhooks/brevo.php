@@ -1,0 +1,85 @@
+<?php
+/**
+ * Tools for the Tough Days — Brevo marketing webhook
+ *
+ * Brevo campaigns carry Brevo's own unsubscribe link. Someone who unsubscribes
+ * there is blocklisted in Brevo only, so this endpoint carries the same
+ * unsubscribe into our DB (users + lead_magnet_signups newsletter_opt_in).
+ * A spam complaint is treated as an unsubscribe.
+ *
+ * Register in Brevo → Settings → Webhooks → Marketing webhook:
+ *   https://www.toolsforthetoughdays.com.au/webhooks/brevo.php?secret=<BREVO_WEBHOOK_SECRET>
+ *   Events: Unsubscribed, Marked as spam
+ * The secret can also be sent as  Authorization: Bearer <BREVO_WEBHOOK_SECRET>.
+ *
+ * Accepts a single event object or a batch (JSON array of events).
+ * No confirmation email is sent: Brevo already showed the person its own
+ * unsubscribe confirmation.
+ */
+
+declare(strict_types=1);
+
+// ── Security ──────────────────────────────────────────────────────────────────
+$secret = (string) (getenv('BREVO_WEBHOOK_SECRET') ?: '');
+$auth   = (string) ($_SERVER['HTTP_AUTHORIZATION'] ?? '');
+$provided = str_starts_with($auth, 'Bearer ')
+    ? trim(substr($auth, 7))
+    : (string) ($_GET['secret'] ?? '');
+if ($secret === '' || !hash_equals($secret, $provided)) {
+    if ($secret === '') {
+        error_log('BREVO_WEBHOOK_SECRET is not set — Brevo webhook refused.');
+    }
+    http_response_code(403);
+    exit;
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    http_response_code(405);
+    exit;
+}
+
+// ── Bootstrap ─────────────────────────────────────────────────────────────────
+require_once __DIR__ . '/../lib/db.php';
+require_once __DIR__ . '/../lib/newsletter.php';
+if (file_exists(__DIR__ . '/../config.php')) {
+    require_once __DIR__ . '/../config.php';
+}
+
+header('Content-Type: application/json; charset=utf-8');
+
+$payload = json_decode((string) file_get_contents('php://input'), true);
+if (!is_array($payload)) {
+    http_response_code(400);
+    echo json_encode(['error' => 'Invalid JSON']);
+    exit;
+}
+
+// A batched webhook posts a list of events; a plain one posts a single event.
+$events = array_is_list($payload) ? $payload : [$payload];
+
+// Brevo has used both spellings for the unsubscribe event.
+$unsubscribeEvents = ['unsubscribe', 'unsubscribed', 'spam'];
+
+$handled = 0;
+foreach ($events as $event) {
+    if (!is_array($event)) {
+        continue;
+    }
+    $type  = strtolower((string) ($event['event'] ?? ''));
+    $email = strtolower(trim((string) ($event['email'] ?? '')));
+    if (!in_array($type, $unsubscribeEvents, true) || $email === '') {
+        continue; // other events are acknowledged and ignored
+    }
+
+    $wasSubscribed = unsubscribe_from_newsletter($email);
+    audit('newsletter.unsubscribe', null, [
+        'email'          => $email,
+        'was_subscribed' => $wasSubscribed,
+        'source'         => 'brevo',
+        'event'          => $type,
+        'campaign_id'    => $event['camp_id'] ?? null,
+    ]);
+    $handled++;
+}
+
+echo json_encode(['ok' => true, 'handled' => $handled]);
