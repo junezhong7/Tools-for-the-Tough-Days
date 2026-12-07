@@ -177,13 +177,6 @@ src="https://www.facebook.com/tr?id=1022504650555050&ev=PageView&noscript=1"/>
     /* The tip rows look tappable, and Clarity logged taps on them as dead clicks, so they now point at the form. */
     .tip-item { cursor: pointer; }
     .tip-item:hover .tip-text strong { color: var(--teal-dark); }
-    /* Chevron drawn with borders (no text), so screen readers don't read it out. */
-    .tip-item::after {
-      content: ''; flex-shrink: 0; width: 9px; height: 9px; margin: 12px 6px 0 auto;
-      border-right: 2.5px solid var(--teal); border-bottom: 2.5px solid var(--teal);
-      transform: rotate(-45deg); transition: transform 0.15s;
-    }
-    .tip-item:hover::after { transform: translateX(3px) rotate(-45deg); }
 
     .card-form { padding: 48px 44px; }
     .card-form h3 { font-size: clamp(24px, 2.4vw, 28px); line-height: 1.25; margin-bottom: 12px; }
