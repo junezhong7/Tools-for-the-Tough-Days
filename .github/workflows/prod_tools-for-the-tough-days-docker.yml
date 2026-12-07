@@ -116,6 +116,7 @@ jobs:
               MAIL_REPLY_TO="${{ vars.MAIL_REPLY_TO }}" \
               SITE_URL="${{ vars.SITE_URL }}" \
               CRON_SECRET="${{ secrets.CRON_SECRET }}" \
+              BREVO_WEBHOOK_SECRET="${{ secrets.BREVO_WEBHOOK_SECRET }}" \
               RESOURCE_TOKEN_SECRET="${{ secrets.RESOURCE_TOKEN_SECRET }}" \
               RESOURCE_URL_TTL_SEC="${{ vars.RESOURCE_URL_TTL_SEC }}" \
               AZURE_STORAGE_ACCOUNT="${{ vars.AZURE_STORAGE_ACCOUNT }}" \
