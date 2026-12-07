@@ -21,7 +21,13 @@ declare(strict_types=1);
 
 // ── Security ──────────────────────────────────────────────────────────────────
 $secret = (string) (getenv('BREVO_WEBHOOK_SECRET') ?: '');
-$auth   = (string) ($_SERVER['HTTP_AUTHORIZATION'] ?? '');
+// Apache doesn't pass Authorization into $_SERVER here, so read the request headers.
+$auth = '';
+foreach ((function_exists('getallheaders') ? getallheaders() : []) as $name => $value) {
+    if (strcasecmp((string) $name, 'Authorization') === 0) {
+        $auth = trim((string) $value);
+    }
+}
 $provided = str_starts_with($auth, 'Bearer ')
     ? trim(substr($auth, 7))
     : (string) ($_GET['secret'] ?? '');
@@ -61,6 +67,7 @@ $events = array_is_list($payload) ? $payload : [$payload];
 $unsubscribeEvents = ['unsubscribe', 'unsubscribed', 'spam'];
 
 $handled = 0;
+$unsubscribed = 0; // how many of them were still subscribed on our side
 foreach ($events as $event) {
     if (!is_array($event)) {
         continue;
@@ -80,6 +87,9 @@ foreach ($events as $event) {
         'campaign_id'    => $event['camp_id'] ?? null,
     ]);
     $handled++;
+    if ($wasSubscribed) {
+        $unsubscribed++;
+    }
 }
 
-echo json_encode(['ok' => true, 'handled' => $handled]);
+echo json_encode(['ok' => true, 'handled' => $handled, 'unsubscribed' => $unsubscribed]);
