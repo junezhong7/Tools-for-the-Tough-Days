@@ -77,7 +77,13 @@ foreach ($events as $event) {
     $type  = strtolower((string) ($event['event'] ?? ''));
     $email = strtolower(trim((string) ($event['email'] ?? '')));
     if (!in_array($type, $unsubscribeEvents, true) || $email === '') {
-        continue; // other events are acknowledged and ignored
+        // Acknowledged and ignored. Log the event's shape (names only, no
+        // values but the event type) so a change in Brevo's format shows up.
+        error_log('Brevo webhook skipped event: ' . json_encode([
+            'event' => $type,
+            'keys'  => brevo_key_shape($event),
+        ]));
+        continue;
     }
 
     $wasSubscribed = unsubscribe_from_newsletter($email);
@@ -94,4 +100,17 @@ foreach ($events as $event) {
     }
 }
 
+error_log("Brevo webhook: " . count($events) . " event(s), handled $handled, still subscribed $unsubscribed");
 echo json_encode(['ok' => true, 'handled' => $handled, 'unsubscribed' => $unsubscribed]);
+
+/** Key names of an event, two levels deep, without any values. */
+function brevo_key_shape(array $data, int $depth = 0): array
+{
+    $shape = [];
+    foreach ($data as $key => $value) {
+        $shape[$key] = (is_array($value) && $depth < 1 && !array_is_list($value))
+            ? brevo_key_shape($value, $depth + 1)
+            : gettype($value);
+    }
+    return $shape;
+}
