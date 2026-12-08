@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<!-- Energy Tank, the free check-in for the Burnout campaign (Meta ads), leading to the free Wellbeing Profile.
+     Built from Nic's approved handover of 7 Dec 2026: References/June - Energy Tank Handover - 2026-12-07.
+     Styles and script: assets/burnout/. -->
+<!-- Meta Pixel Code: PageView only, as on the other public pages (privacy policy §12).
+     No tank level, answers, step text or topic choices are ever sent to Meta. -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window,document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('set', 'autoConfig', false, '1022504650555050');
+fbq('init', '1022504650555050');
+fbq('track', 'PageView');
+</script>
+<noscript>
+<img height="1" width="1"
+src="https://www.facebook.com/tr?id=1022504650555050&ev=PageView&noscript=1"/>
+</noscript>
+<!-- End Meta Pixel Code -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Energy Tank | Tools for the Tough Days</title>
+<link rel="icon" type="image/png" href="data/TOUGH%20DAYS_LOGO.png">
+<meta name="description" content="How full is your tank right now? A quick, private check. About a minute. No sign-up.">
+<!-- Not launched: Nic decides when it goes live (handover, 7 Dec 2026). Keep out of search results until then. -->
+<meta name="robots" content="noindex">
+<!-- Google tag (gtag.js), same property as the other pages. Sand/dev/local visits are marked debug_mode,
+     so the Developer traffic filter can exclude them. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-VZVJ1JE6CR"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-VZVJ1JE6CR', location.hostname === 'www.toolsforthetoughdays.com.au' ? {} : {debug_mode: true});
+</script>
+<script src="/scripts/utm-tracker.js"></script>
+<!-- Microsoft Clarity, same project as the other pages. Screens and fields that show the tank level, answers,
+     reflection, chosen step, restart note or topic choices carry data-clarity-mask. -->
+<script type="text/javascript">
+  (function(c,l,a,r,i,t,y){
+    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+  })(window, document, "clarity", "script", "waf821qhxo");
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/burnout/energy-tank.css?v=20261208">
+</head>
+<body>
+
+<div class="crisis-bar">
+  <span>If things feel urgent right now:</span>
+  <a href="tel:131114">Lifeline 13 11 14</a>
+  <a href="tel:1300224636">Beyond Blue 1300 22 4636</a>
+  <a href="tel:000">Emergency 000</a>
+</div>
+
+<!-- Review aid from the handover. Nic decides whether it stays for launch (handover notes). -->
+<div class="proto">Private preview. Answers are saved anonymously when you lock in a step. <button type="button" class="review-link" onclick="openOverview()">Show funnel overview</button></div>
+
+<header>
+  <a class="brand" href="index.html">TOOLS FOR THE<br>TOUGH DAYS<small>SELF-GUIDED SUPPORT</small></a>
+  <button class="talk-link" onclick="openTalk()">Talk to someone</button>
+</header>
+
+<main>
+
+  <!-- 0. TANK -->
+  <section class="screen active" id="s-tank" data-clarity-mask="true">
+    <h1>How full is your tank right now?</h1>
+    <p class="lead">A quick, private check. About a minute. No sign-up.</p>
+    <div class="tank-wrap">
+      <svg class="tank-svg" viewBox="0 0 150 240" aria-hidden="true">
+        <defs>
+          <clipPath id="tankClip"><rect x="14" y="14" width="122" height="212" rx="26"/></clipPath>
+          <linearGradient id="fillGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop id="g1" offset="0" stop-color="#6cb33f"/><stop id="g2" offset="1" stop-color="#1f6b6b"/>
+          </linearGradient>
+        </defs>
+        <rect x="14" y="14" width="122" height="212" rx="26" fill="#eef4f3"/>
+        <g clip-path="url(#tankClip)">
+          <path id="wave" fill="url(#fillGrad)"/>
+        </g>
+        <rect x="14" y="14" width="122" height="212" rx="26" fill="none" stroke="#1f6b6b" stroke-width="5"/>
+        <rect x="55" y="4" width="40" height="12" rx="5" fill="#1f6b6b"/>
+      </svg>
+      <div class="tank-scale"><span>Full</span><span>Half</span><span>Empty</span></div>
+    </div>
+    <div class="tank-label" id="tankLabel">Getting by</div>
+    <input type="range" id="tankRange" min="0" max="100" value="50" aria-label="How full is your tank">
+    <div class="hint">Drag to show how full your tank feels</div>
+    <button class="btn btn-primary" onclick="go('q',0)">Next</button>
+  </section>
+
+
+  <section class="screen" id="s-q" data-clarity-mask="true">
+    <button class="back" onclick="qBack()">← Back</button>
+    <p class="progress" id="progress"></p>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <h2 id="qText"></h2>
+    <div class="opts" id="qOpts"></div>
+  </section>
+
+  <section class="screen" id="s-reflect" data-clarity-mask="true">
+    <button class="back" onclick="go('q',QUESTIONS.length-1)">← Back</button>
+    <h2>Make sense of what you noticed</h2>
+    <p class="lead" id="rBody"></p>
+    <details>
+      <summary>Why does my tank drain like this?</summary>
+      <div class="body">
+        <p>Your energy can run low when work keeps asking more of you than you have time or support to recover from. That can happen with back-to-back demands, little control over your workload, or work that follows you home.</p>
+        <p>You don’t have to work out the whole cause today. Start by noticing what takes the most out of you.</p>
+      </div>
+    </details>
+    <details>
+      <summary>Is this just being tired?</summary>
+      <div class="body">
+        <p>Rest can help after a rough day. If you’re still waking up tired, struggling to sleep or finding it hard to care about work that used to matter, it’s worth noticing how often that happens and how long it’s been going on.</p>
+        <p>Tiredness can have many causes. This check-in can’t tell you why. If it keeps happening or is affecting your day, you could talk it through with your GP.</p>
+      </div>
+    </details>
+    <button class="btn btn-primary next-step" onclick="go('step')">Choose one small step</button>
+  </section>
+
+  <section class="screen" id="s-step" data-clarity-mask="true">
+    <button class="back" onclick="go('reflect')">← Back</button>
+    <h2>Choose one small step</h2>
+    <p class="lead">Pick something you can try this week. You can use the suggestion, change it or write your own.</p>
+    <div class="card soft">
+      <h3>One idea to try</h3>
+      <p id="suggestion" aria-live="polite" aria-atomic="true"></p>
+      <div class="idea-actions">
+        <button type="button" class="use-idea" onclick="useIdea()">Use this suggestion</button>
+        <button type="button" class="alternate-idea" onclick="anotherIdea()">Try another suggestion</button>
+      </div>
+    </div>
+    <p id="ideaStatus" role="status"></p>
+    <label for="myStep"><strong>My step</strong></label>
+    <textarea id="myStep" class="step-field" rows="2" maxlength="500" aria-describedby="stepHelp" oninput="updateStep()"></textarea>
+    <!-- Anonymous saving (June, 8 Dec 2026): what is and isn't saved is in api/energy-tank.php. -->
+    <p class="field-help" id="stepHelp">When you lock it in, your answers and which suggestion you chose are saved anonymously to help us improve this tool. If you write or change the step, its wording isn’t saved.</p>
+    <button class="btn btn-primary" id="lockBtn" disabled onclick="lockStep()">Lock it in</button>
+  </section>
+
+  <section class="screen" id="s-done">
+    <button class="back" onclick="go('step')">← Edit my step</button>
+    <h2>You’ve chosen your step</h2>
+    <div class="commit" data-clarity-mask="true">
+      <div class="k">One thing I’ll try this week</div>
+      <div class="v" id="cText"></div>
+    </div>
+    <section class="switch-tools" aria-labelledby="switchTitle">
+      <p class="tag">Optional · Try one now</p>
+      <h3 id="switchTitle">Three ways to switch off</h3>
+      <p class="lead">Your step is locked in. Try one of these now, or skip them. You don’t need to choose another step.</p>
+      <article class="tool-card" data-tool="shift">
+        <div><h4>Change the scene</h4><p>Put work out of sight and give yourself one minute to switch gears.</p><button type="button" class="btn btn-ghost" onclick="go('shift')">Try the one-minute switch</button></div>
+        <div class="tool-picture"><img class="activity-photo" src="assets/burnout/images/rainforest-stream.jpg" alt="Sunlight through a green rainforest beside a gentle stream" width="720" height="540"></div>
+      </article>
+      <article class="tool-card" data-tool="note">
+        <div><h4>Park an unfinished task</h4><p>Leave yourself a short note so you know where to pick up.</p><button type="button" class="btn btn-ghost" onclick="go('note')">Try the restart note</button></div>
+        <div class="tool-picture"><img class="activity-photo" src="assets/burnout/images/notebook-and-closed-laptop.jpg" alt="A notebook and pen resting on a closed laptop, ready to return to" width="720" height="540"></div>
+      </article>
+      <article class="tool-card" data-tool="breath">
+        <div><h4>Try a breathing exercise</h4><p>Follow a quiet guide for Box Breathing or a longer out-breath.</p><button type="button" class="btn btn-ghost" onclick="go('breath')">Try the breathing guide</button></div>
+        <div class="tool-picture"><img class="activity-photo" src="assets/burnout/images/beach-sunrise.jpg" alt="A soft sunrise over gentle waves at the beach" width="720" height="540"></div>
+      </article>
+    </section>
+    <p class="lead">Copy it somewhere you’ll see it again. This preview won’t keep it after you close the page.</p>
+    <button class="btn btn-ghost" onclick="copyCommit()">Copy my step</button>
+    <p id="copyStatus" role="status"></p>
+    <textarea class="step-field" id="copyFallback" readonly hidden aria-label="Your step to copy" data-clarity-mask="true"></textarea>
+
+    <!-- Topic choices and the "Something else" text are saved anonymously with the check-in (api/energy-tank.php). -->
+    <fieldset class="feedback" aria-describedby="feedbackHelp feedbackStatus" data-clarity-mask="true">
+      <legend>What would you most like a practical tool for next?</legend>
+      <p class="field-help" id="feedbackHelp">Optional. Choose up to three topics, or skip this question.</p>
+      <div class="feedback-choices" id="feedbackChoices"></div>
+      <div class="feedback-other" id="feedbackOtherWrap" hidden>
+        <label for="feedbackOther">What would you like a practical tool for?</label>
+        <textarea class="step-field" id="feedbackOther" maxlength="500" rows="3" placeholder="For example: making time for a hobby I used to enjoy." aria-describedby="feedbackOtherHelp" oninput="state.feedbackOther=this.value"></textarea>
+        <p class="field-help" id="feedbackOtherHelp">Saved anonymously. Please don’t include your name or contact details.</p>
+      </div>
+      <p class="feedback-status" id="feedbackStatus" role="status" aria-live="polite"></p>
+    </fieldset>
+
+    <div class="card soft profile-box">
+      <h3>Want to understand how you respond under stress?</h3>
+      <p>The free Wellbeing Profile helps you explore what you tend to do when things get tough.</p>
+      <!-- Live free Profile entry (handover note 2). ?from=energy-tank lets GA4 tell these visits apart on the Profile page. -->
+      <a class="btn btn-primary" id="profileLink" href="wellbeing-profile.html?from=energy-tank">Try the free Wellbeing Profile</a>
+    </div>
+    <button class="back" onclick="restart()">↺ Start the check-in again</button>
+  </section>
+
+  <section class="screen interactive-step" id="s-shift">
+    <button type="button" class="back" onclick="go('done')">← Back to the three tools</button>
+    <p class="tag">One minute · No writing</p>
+    <h2>Change the scene</h2>
+    <img class="activity-banner" src="assets/burnout/images/rainforest-stream.jpg" alt="Sunlight through a green rainforest beside a gentle stream" width="720" height="540">
+    <ol><li>Put one non-urgent work cue out of sight. Keep any essential alerts on.</li><li>Step away, change seats or look somewhere else.</li><li>Do one ordinary non-work thing for a minute. Make a drink, look outside or put on a song.</li></ol>
+    <div class="card soft tool-timer">
+      <output id="shiftCount" aria-live="off" aria-label="Seconds remaining">60</output>
+      <p id="shiftStatus" role="status">Try it with or without the timer.</p>
+      <button type="button" class="btn btn-primary" id="shiftButton" onclick="toggleShift()">Start one minute</button>
+    </div>
+  </section>
+
+  <section class="screen interactive-step" id="s-note" data-clarity-mask="true">
+    <button type="button" class="back" onclick="go('done')">← Back to the three tools</button>
+    <p class="tag">Optional · A note for next time</p>
+    <h2>Park an unfinished task</h2>
+    <img class="activity-banner" src="assets/burnout/images/notebook-and-closed-laptop.jpg" alt="A notebook and pen resting on a closed laptop, ready to return to" width="720" height="540">
+    <p class="lead">Pick something that can safely wait. Leave yourself one line that makes it easy to start again.</p>
+    <div class="card soft"><h3>For example</h3><p>“Open the draft report and add the first recommendation.”</p></div>
+    <label class="note-field" for="parkTask">Next time I’ll open<input id="parkTask" type="text" maxlength="120" placeholder="For example, the draft report" oninput="renderPark()"></label>
+    <label class="note-field" for="parkNext">And start by<input id="parkNext" type="text" maxlength="160" placeholder="For example, adding the first recommendation" oninput="renderPark()"></label>
+    <div class="card" id="parkPreview" hidden><h3>My restart note</h3><p id="parkNote"></p></div>
+    <button type="button" class="btn btn-primary" id="parkCopy" disabled onclick="copyPark()">Copy my restart note</button>
+    <p id="parkStatus" role="status"></p>
+    <textarea class="step-field" id="parkFallback" readonly hidden aria-label="Your restart note to copy"></textarea>
+  </section>
+
+  <section class="screen interactive-step" id="s-breath">
+    <button type="button" class="back" onclick="go('done')">← Back to the three tools</button>
+    <p class="tag">Optional · Quiet guide</p>
+    <h2>Choose a breathing exercise</h2>
+    <div class="breath-choices" role="group" aria-label="Breathing exercise">
+      <button type="button" id="breathBox" class="opt sel" aria-pressed="true" onclick="chooseBreath('box')">Box Breathing</button>
+      <button type="button" id="breathExhale" class="opt" aria-pressed="false" onclick="chooseBreath('exhale')">4 in, 6 out</button>
+    </div>
+    <p id="breathInstructions">Four equal counts: breathe in, hold, breathe out, hold. If the holds don’t feel comfortable, try 4 in, 6 out instead.</p>
+    <p class="field-help">Follow your own pace or stop if you feel uncomfortable or light-headed.</p>
+    <div class="breath-stage"><div id="breathShape" aria-hidden="true"></div><div class="breath-cue"><span id="breathPhase" role="status">Ready when you are</span><output id="breathCount" aria-live="off" aria-hidden="true"></output></div></div>
+    <div class="breath-actions"><button type="button" id="breathStart" class="btn btn-primary" onclick="toggleBreath()">Start</button><button type="button" id="breathStop" class="btn btn-ghost" onclick="resetBreath(true)" disabled>Stop</button></div>
+  </section>
+
+  <!-- The handover's "Sample handoff" screen (s-profile) is gone: the Profile button above opens the live page. -->
+</main>
+
+<footer>
+  <div class="nums"><span>In immediate danger, call <a href="tel:000"><b>000</b></a>.</span></div>
+  <div class="att">A self-guided check-in, not a diagnosis.</div>
+  <div class="legal">&copy; 2026 Tools for the Tough Days &middot; Powered by Emotional Balance &middot; ABN 69 142 299 250 &middot; <a href="privacy-policy.html">Privacy</a></div>
+</footer>
+
+<dialog id="talk" aria-labelledby="talkH" style="width:min(calc(100% - 28px),520px);padding:22px;border:1px solid var(--line);border-radius:16px;color:var(--ink)">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <h2 id="talkH">Talk to someone</h2>
+  <p>If this has been hard for a while or is affecting your day, you could talk to someone you trust or make an appointment with your GP.</p>
+  <p>In immediate danger, call <a href="tel:000"><b>000</b></a>.</p>
+</dialog>
+
+<dialog class="demo-dialog" id="funnelOverview" aria-labelledby="funnelTitle">
+  <form method="dialog"><button class="close" aria-label="Close overview">×</button></form>
+  <p class="tag">Pilot proposal</p>
+  <h2 id="funnelTitle">The Energy Tank funnel</h2>
+  <ol class="funnel-map">
+    <li><strong>Organic reel:</strong> “Ever feel tired before work even starts?” Invite people to try the free Energy Tank.</li>
+    <li><strong>Energy Tank:</strong> Check your battery and answer four questions. Leave with one practical step, no sign-up.</li>
+    <li><strong>After locking in:</strong> Try an optional switch-off tool now, then explore the free Wellbeing Profile if you want a deeper look. There’s also one optional question about what would help next.</li>
+    <li><strong>After the free Profile result:</strong> Choose whether to buy the full report.</li>
+  </ol>
+  <form method="dialog"><button class="btn btn-primary">Return to preview</button></form>
+</dialog>
+
+<script src="assets/burnout/energy-tank.js?v=20261208"></script>
+</body>
+</html>
