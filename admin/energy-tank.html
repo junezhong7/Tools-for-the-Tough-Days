@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<!-- Internal staff page: no GTM, Meta Pixel, GA4 or Clarity, because it shows visitors' own "Something else" text. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Energy Tank (Burnout) &mdash; Tools for the Tough Days</title>
+  <link rel="icon" type="image/png" href="/data/TOUGH%20DAYS_LOGO.png" />
+  <link rel="stylesheet" href="/assets/theme-unified.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body { background: var(--ui-cream); color: var(--ui-charcoal); }
+
+    header.topbar {
+      background: #fff;
+      border-bottom: 1px solid var(--ui-border);
+      padding: 16px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    header.topbar h1 { font-size: 1.1rem; color: var(--ui-teal-dark); }
+
+    #adminWhoami { font-size: 0.85rem; color: var(--ui-muted); margin-right: 16px; }
+
+    .btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1.5px solid var(--ui-border);
+      background: #fff;
+      color: var(--ui-charcoal);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .btn:hover { border-color: var(--ui-teal); }
+    .btn.primary { background: var(--ui-teal); color: #fff; border-color: var(--ui-teal); }
+    .btn.primary:hover { background: var(--ui-teal-dark); }
+    .btn:disabled { opacity: 0.5; cursor: default; }
+
+    main { max-width: 1100px; margin: 0 auto; padding: 24px 28px 60px; }
+
+    nav.backlink { margin-bottom: 16px; font-size: 0.85rem; }
+    nav.backlink a { color: var(--ui-muted); text-decoration: none; }
+    nav.backlink a:hover { color: var(--ui-teal-dark); }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: var(--ui-shadow);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .card h2 { font-size: 1rem; color: var(--ui-teal-dark); margin-bottom: 6px; }
+
+    .report-subtitle { font-size: 0.85rem; color: var(--ui-muted); margin-bottom: 14px; }
+
+    .field-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 160px; }
+    .field label { font-size: 0.78rem; color: var(--ui-muted); font-weight: 600; }
+    .field input, .field select {
+      padding: 9px 12px;
+      border: 1.5px solid var(--ui-border);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      background: #fff;
+    }
+
+    .quick-range { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .quick-range .btn {
+      padding: 5px 12px;
+      font-size: 0.78rem;
+      color: var(--ui-teal-dark);
+      background: var(--ui-teal-light);
+      border-color: transparent;
+    }
+    .quick-range .btn:hover { border-color: var(--ui-teal); }
+    .quick-range .btn.active { background: var(--ui-teal); color: #fff; }
+
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .field-msg { font-size: 0.82rem; margin-top: 10px; }
+    .field-msg.error { color: #c0392b; }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 14px;
+      margin-top: 10px;
+    }
+    .metric-tile { background: var(--ui-teal-light); border-radius: 10px; padding: 14px 16px; }
+    .metric-tile .value { font-size: 1.5rem; font-weight: 700; color: var(--ui-teal-dark); }
+    .metric-tile .label { font-size: 0.78rem; color: var(--ui-muted); margin-top: 2px; }
+
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 28px; }
+
+    .report-table-title { font-size: 0.85rem; font-weight: 700; color: var(--ui-teal-dark); margin: 14px 0 6px; }
+    .report-table { width: 100%; font-size: 0.85rem; border-collapse: collapse; }
+    .report-table th { text-align: left; padding: 7px 10px; color: var(--ui-muted); font-weight: 600; border-bottom: 1.5px solid var(--ui-border); white-space: nowrap; }
+    .report-table td { padding: 7px 10px; border-bottom: 1px solid var(--ui-border); vertical-align: top; }
+    .report-table td.num, .report-table th.num { text-align: right; white-space: nowrap; }
+    .table-scroll { overflow-x: auto; }
+    .checkin-table { min-width: 1400px; }
+    .checkin-table td { font-size: 0.8rem; }
+    .checkin-table td.time { white-space: nowrap; }
+
+    .other-list { list-style: none; }
+    .other-list li { padding: 8px 0; border-bottom: 1px solid var(--ui-border); font-size: 0.86rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .other-list li:last-child { border-bottom: none; }
+    .other-list time { display: block; font-size: 0.74rem; color: var(--ui-muted); }
+
+    .empty-state { padding: 20px; text-align: center; color: var(--ui-muted); font-size: 0.88rem; background: #f6f4ef; border-radius: 10px; }
+    .muted { color: var(--ui-muted); }
+
+    .pagination { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 0.85rem; color: var(--ui-muted); }
+  </style>
+</head>
+<body data-auth="required">
+  <header class="topbar">
+    <h1>Energy Tank (Burnout)</h1>
+    <div>
+      <span id="adminWhoami"></span>
+      <button class="btn" id="logoutBtn">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <nav class="backlink">
+      <a href="/admin/index.html">&larr; Back to member admin</a>
+    </nav>
+
+    <div class="card">
+      <h2>Check-ins from burnout.html</h2>
+      <p class="report-subtitle">Saved anonymously when a visitor presses &ldquo;Lock it in&rdquo;, then updated as they open tools, choose topics or press the Wellbeing Profile button. Visits that stop before &ldquo;Lock it in&rdquo; are only in GA4 (events starting energy_tank_). Dates are Sydney time.</p>
+      <div class="field-row">
+        <div class="field">
+          <label for="siteSelect">Site</label>
+          <select id="siteSelect">
+            <option value="live">Live site</option>
+            <option value="test">Test sites (sand)</option>
+            <option value="all">Both</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="startInput">Period start</label>
+          <input type="date" id="startInput" />
+        </div>
+        <div class="field">
+          <label for="endInput">Period end</label>
+          <input type="date" id="endInput" />
+        </div>
+      </div>
+      <div class="quick-range" id="quickRange">
+        <button type="button" class="btn" data-days="7">Last 7 days</button>
+        <button type="button" class="btn" data-days="30">Last 30 days</button>
+        <button type="button" class="btn" data-days="90">Last 90 days</button>
+        <button type="button" class="btn" data-days="all">All time</button>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="runBtn">Run report</button>
+        <a class="btn" id="exportBtn" href="#">Export CSV</a>
+      </div>
+      <p class="field-msg error" id="reportError"></p>
+    </div>
+
+    <div id="results"></div>
+  </main>
+
+  <script src="/admin/admin-guard.js"></script>
+  <script>
+    // Labels for the keys api/energy-tank.php stores. Same wording as assets/burnout/energy-tank.js.
+    var QUESTIONS = [
+      { key: 'q_waking', label: 'When you wake up on a workday, how do you feel?', short: 'Waking',
+        options: ['Ready to go', 'A bit flat', 'Already tired', "Like I can't face it"] },
+      { key: 'q_caring', label: 'How do you feel about work that used to matter to you?', short: 'Caring',
+        options: ['I still care about it', 'I care a bit less than I did', "I'm going through the motions", "I've stopped caring"] },
+      { key: 'q_sleep', label: "How's your sleep been?", short: 'Sleep',
+        options: ['Mostly restful', 'Hit and miss', "Tired, but I can't sleep well", 'Exhausted no matter how much I sleep'] },
+      { key: 'q_duration', label: 'How long have you felt like this?', short: 'How long',
+        options: ["I'm feeling okay", 'A couple of weeks', 'A few months', 'Longer than I can remember'] }
+    ];
+    var TANK_BANDS = [
+      { key: 'empty', label: 'Empty', range: '0–11' },
+      { key: 'low', label: 'Running low', range: '12–34' },
+      { key: 'getting_by', label: 'Getting by', range: '35–59' },
+      { key: 'mostly_full', label: 'Mostly full', range: '60–84' },
+      { key: 'full', label: 'Full', range: '85–100' }
+    ];
+    var STEP_SOURCES = { suggestion: 'Used a suggestion as it was', edited: 'Changed a suggestion', own: 'Wrote their own' };
+    var STEP_SOURCES_SHORT = { suggestion: 'As it was', edited: 'Changed', own: 'Own step' };
+    var SUGGESTIONS = {
+      gp: 'I’ll check what appointments my GP has available this week.',
+      defer_task: 'I’ll choose one non-urgent task to put off today and let anyone who’s waiting on it know.',
+      lunch_break: 'I’ll take a short break away from my work messages after lunch today.',
+      tomorrow_list: 'Before I finish work today, I’ll write a list of things that I need to do tomorrow morning, and then I will close my computer.',
+      talk_trusted: 'I’ll ask someone I trust for ten minutes to talk through what’s been hard in my life.',
+      wash_hands: 'After I finish work today, when I wash my hands, I will take a moment to notice the sensation, the sounds, and the feelings of the water on my hands.',
+      warm_cup: 'When I make my next tea or coffee, I’ll pause and notice the warmth of the cup in my hands.',
+      check_capacity: 'Before I say yes to another job, I’ll say, “Let me check what I can manage and get back to you.”',
+      ask_priority: 'Tomorrow morning, I’ll ask which of two competing jobs needs to come first.',
+      ask_help: 'Tomorrow, I’ll ask for help with one specific part of a job.',
+      bedtime_reminder: 'Before bed tonight, I’ll leave one short reminder for tomorrow and put the notebook aside.',
+      walk_catchup: 'This week I’ll arrange a short walk or a catch-up with someone I enjoy spending time with.',
+      first_action: 'Before starting a job that feels too big, I’ll write down just the first action and start there.',
+      unlisted: '(a suggestion whose wording changed after it was given a key)'
+    };
+    var TOOLS = { shift: 'Change the scene (one-minute switch)', note: 'Park an unfinished task (restart note)', breath: 'Breathing guide' };
+    var TOOLS_SHORT = { shift: 'Scene', note: 'Note', breath: 'Breathing' };
+    var TOPICS = {
+      switching_off: 'Switching off after work', sleeping: 'Sleeping better', rumination: 'Thoughts that keep going round',
+      too_much: 'Having too much to do', boundaries: 'Saying no or setting boundaries', frustration: 'Handling frustration',
+      motivation: 'Finding motivation', relationships: 'Relationships and difficult conversations', money: 'Money worries',
+      time_for_self: 'Making time for yourself', life_change: 'Managing a change in your life', other: 'Something else'
+    };
+
+    var LIVE_HOST = 'www.toolsforthetoughdays.com.au';
+    var ALL_TIME_START = '2026-12-01'; // the Energy Tank started saving check-ins in December 2026
+    var current = null; // filters of the report on screen
+    var listPage = 1;
+    var reportSeq = 0, listSeq = 0; // only the latest request may draw, so a slow earlier answer can't replace it
+
+    function escapeHtml(str) {
+      var div = document.createElement('div');
+      div.textContent = str == null ? '' : String(str);
+      return div.innerHTML;
+    }
+    function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+    function toISODate(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+    function formatDateTime(value) {
+      if (!value) return '—';
+      return new Date(value.replace(' ', 'T') + 'Z').toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    }
+    function pct(part, whole) { return whole ? Math.round(part * 100 / whole) + '%' : '—'; }
+    function countCell(n, whole) { return '<td class="num">' + n + '</td><td class="num muted">' + pct(n, whole) + '</td>'; }
+    function adLabel(r) {
+      var parts = [r.utm_source, r.utm_campaign, r.utm_content].filter(Boolean);
+      return parts.length ? escapeHtml(parts.join(' / ')) : '<span class="muted">No ad tags</span>';
+    }
+
+    // ── Filters ──
+    document.getElementById('quickRange').addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-days]');
+      if (!btn) return;
+      setRange(btn.dataset.days);
+    });
+    function setRange(days) {
+      var today = new Date();
+      document.getElementById('endInput').value = toISODate(today);
+      if (days === 'all') {
+        document.getElementById('startInput').value = ALL_TIME_START;
+      } else {
+        var start = new Date();
+        start.setDate(start.getDate() - (Number(days) - 1));
+        document.getElementById('startInput').value = toISODate(start);
+      }
+      document.querySelectorAll('#quickRange button').forEach(function (b) {
+        b.classList.toggle('active', b.dataset.days === String(days));
+      });
+    }
+    ['startInput', 'endInput'].forEach(function (id) {
+      document.getElementById(id).addEventListener('input', function () {
+        document.querySelectorAll('#quickRange button').forEach(function (b) { b.classList.remove('active'); });
+      });
+    });
+    function filters() {
+      return {
+        site: document.getElementById('siteSelect').value,
+        start: document.getElementById('startInput').value,
+        end: document.getElementById('endInput').value
+      };
+    }
+    function query(f, extra) { return new URLSearchParams(Object.assign({}, f, extra || {})).toString(); }
+
+    // ── Report ──
+    async function runReport() {
+      var f = filters();
+      var errorEl = document.getElementById('reportError');
+      var results = document.getElementById('results');
+      errorEl.textContent = '';
+      if (!f.start || !f.end) { errorEl.textContent = 'Period start and end are both required.'; return; }
+
+      var seq = ++reportSeq;
+      var res = await fetch('/api/admin/energy-tank.php?' + query(f, { action: 'summary' }), { credentials: 'same-origin' });
+      var data = await res.json().catch(function () { return {}; });
+      if (seq !== reportSeq) return;
+      if (!res.ok) { errorEl.textContent = data.message || 'Could not load this report.'; return; }
+
+      current = f;
+      document.getElementById('exportBtn').href = '/api/admin/energy-tank.php?' + query(f, { action: 'export' });
+      if (!data.checkins) {
+        results.innerHTML = '<div class="card"><div class="empty-state">No check-ins for this site and period yet.</div></div>';
+        return;
+      }
+      results.innerHTML = renderSummary(data) + '<div class="card" id="listCard"><h2>Each check-in</h2><p class="report-subtitle">Newest first. Scroll sideways for more columns. Hover over a suggestion key to see its wording.</p><div id="listWrap"></div></div>';
+      listPage = 1;
+      loadList();
+    }
+
+    function renderSummary(d) {
+      var n = d.checkins;
+      var html = '';
+
+      html += '<div class="card"><h2>Overview</h2><div class="metric-grid">' +
+        tile(n, 'Check-ins (pressed Lock it in)') +
+        tile(d.avg_tank != null ? d.avg_tank : '—', 'Average tank level (0–100)') +
+        tile(pct(d.opened_tool, n), 'Opened a switch-off tool (' + d.opened_tool + ')') +
+        tile(pct(d.chose_topic, n), 'Chose a topic (' + d.chose_topic + ')') +
+        tile(pct(d.profile_clicked, n), 'Pressed Try the free Wellbeing Profile (' + d.profile_clicked + ')') +
+        tile(d.avg_ideas_shown != null ? d.avg_ideas_shown : '—', 'Suggestions looked at, on average') +
+        '</div></div>';
+
+      // Tank level + answers
+      html += '<div class="card"><h2>How people are feeling</h2><div class="two-col">';
+      html += '<div><div class="report-table-title">How full is your tank right now?</div><table class="report-table"><tr><th>Tank</th><th class="num">Check-ins</th><th class="num">%</th></tr>' +
+        TANK_BANDS.map(function (b) {
+          return '<tr><td>' + b.label + ' <span class="muted">(' + b.range + ')</span></td>' + countCell(d.tank_bands[b.key], n) + '</tr>';
+        }).join('') + '</table></div>';
+      QUESTIONS.forEach(function (q) {
+        var counts = d.answers[q.key];
+        html += '<div><div class="report-table-title">' + escapeHtml(q.label) + '</div><table class="report-table"><tr><th>Answer</th><th class="num">Check-ins</th><th class="num">%</th></tr>' +
+          q.options.map(function (label, i) { return '<tr><td>' + escapeHtml(label) + '</td>' + countCell(counts[i], n) + '</tr>'; }).join('') +
+          '</table></div>';
+      });
+      html += '</div></div>';
+
+      // Steps + tools
+      html += '<div class="card"><h2>Step chosen</h2><div class="two-col"><div>' +
+        '<div class="report-table-title">How the step was chosen</div><table class="report-table"><tr><th>Step</th><th class="num">Check-ins</th><th class="num">%</th></tr>' +
+        Object.keys(STEP_SOURCES).map(function (k) { return '<tr><td>' + STEP_SOURCES[k] + '</td>' + countCell(d.step_source[k], n) + '</tr>'; }).join('') +
+        '</table><p class="report-subtitle" style="margin-top:8px;">What people write themselves is never saved.</p></div>' +
+        '<div><div class="report-table-title">Switch-off tools opened</div><table class="report-table"><tr><th>Tool</th><th class="num">Check-ins</th><th class="num">%</th></tr>' +
+        Object.keys(TOOLS).map(function (k) { return '<tr><td>' + TOOLS[k] + '</td>' + countCell(d.tools[k], n) + '</tr>'; }).join('') +
+        '</table></div></div>';
+      html += '<div class="report-table-title">Suggestions people locked in</div>';
+      html += d.suggestions.length
+        ? '<div class="table-scroll"><table class="report-table"><tr><th>Suggestion</th><th class="num">As it was</th><th class="num">Changed</th><th class="num">Total</th></tr>' +
+          d.suggestions.map(function (s) {
+            return '<tr><td>' + escapeHtml(SUGGESTIONS[s.suggestion] || s.suggestion) + '</td><td class="num">' + s.as_is + '</td><td class="num">' + s.edited + '</td><td class="num"><strong>' + s.total + '</strong></td></tr>';
+          }).join('') + '</table></div>'
+        : '<div class="empty-state">Everyone wrote their own step.</div>';
+      html += '</div>';
+
+      // Topics + Something else
+      var topicKeys = Object.keys(TOPICS).sort(function (a, b) { return d.topics[b] - d.topics[a]; });
+      html += '<div class="card"><h2>What would you most like a practical tool for next?</h2>' +
+        '<p class="report-subtitle">Up to three topics each. % is of all check-ins.</p><div class="two-col"><div>' +
+        '<table class="report-table"><tr><th>Topic</th><th class="num">Chosen</th><th class="num">%</th></tr>' +
+        topicKeys.map(function (k) { return '<tr><td>' + TOPICS[k] + '</td>' + countCell(d.topics[k], n) + '</tr>'; }).join('') +
+        '</table></div><div><div class="report-table-title" style="margin-top:0;">&ldquo;Something else&rdquo; written in (' + d.other_texts.length + ')</div>' +
+        (d.other_texts.length
+          ? '<ul class="other-list">' + d.other_texts.map(function (o) { return '<li><time>' + formatDateTime(o.created_at) + '</time>' + escapeHtml(o.topic_other) + '</li>'; }).join('') + '</ul>'
+          : '<div class="empty-state">Nothing written yet.</div>') +
+        '</div></div></div>';
+
+      // By ad
+      html += '<div class="card"><h2>By ad</h2><p class="report-subtitle">From the utm_source / utm_campaign / utm_content in the ad&rsquo;s link. &ldquo;No ad tags&rdquo; = the link had none.</p>' +
+        '<div class="table-scroll"><table class="report-table"><tr><th>Ad</th><th class="num">Check-ins</th><th class="num">Avg tank</th><th class="num">Opened a tool</th><th class="num">Chose a topic</th><th class="num">Pressed Profile</th></tr>' +
+        d.by_ad.map(function (r) {
+          return '<tr><td>' + adLabel(r) + '</td><td class="num">' + r.checkins + '</td><td class="num">' + Math.round(r.tank_sum / r.checkins) + '</td>' +
+            '<td class="num">' + pct(r.opened_tool, r.checkins) + '</td><td class="num">' + pct(r.chose_topic, r.checkins) + '</td><td class="num">' + pct(r.profile_clicked, r.checkins) + '</td></tr>';
+        }).join('') + '</table></div></div>';
+
+      return html;
+    }
+    function tile(value, label) {
+      return '<div class="metric-tile"><div class="value">' + escapeHtml(value) + '</div><div class="label">' + escapeHtml(label) + '</div></div>';
+    }
+
+    // ── Each check-in ──
+    async function loadList() {
+      var wrap = document.getElementById('listWrap');
+      if (!wrap || !current) return;
+      var seq = ++listSeq;
+      var res = await fetch('/api/admin/energy-tank.php?' + query(current, { action: 'list', page: listPage }), { credentials: 'same-origin' });
+      var data = await res.json().catch(function () { return {}; });
+      if (seq !== listSeq || !document.body.contains(wrap)) return;
+      if (!res.ok) { wrap.innerHTML = '<div class="empty-state">' + escapeHtml(data.message || 'Could not load the check-ins.') + '</div>'; return; }
+
+      var showSite = current.site !== 'live';
+      var head = '<tr><th>Time</th>' + (showSite ? '<th>Site</th>' : '') + '<th class="num">Tank</th>' +
+        QUESTIONS.map(function (q) { return '<th>' + q.short + '</th>'; }).join('') +
+        '<th>Step</th><th>Tools</th><th>Topics</th><th>Profile</th><th>Ad</th></tr>';
+      var rows = data.checkins.map(function (r) {
+        var step = escapeHtml(STEP_SOURCES_SHORT[r.step_source] || r.step_source);
+        if (r.step_suggestion) step += ': <span title="' + escapeHtml(SUGGESTIONS[r.step_suggestion] || r.step_suggestion) + '">' + escapeHtml(r.step_suggestion) + '</span>';
+        var topics = r.topics.map(function (k) { return escapeHtml(TOPICS[k] || k); });
+        if (r.topic_other) topics.push('<em>&ldquo;' + escapeHtml(r.topic_other) + '&rdquo;</em>');
+        return '<tr><td class="time">' + formatDateTime(r.created_at) + '</td>' +
+          (showSite ? '<td>' + (r.site === LIVE_HOST ? 'Live' : '<span class="muted" title="' + escapeHtml(r.site) + '">Test</span>') + '</td>' : '') +
+          '<td class="num">' + r.tank + '</td>' +
+          QUESTIONS.map(function (q) { return '<td>' + escapeHtml(q.options[r[q.key]]) + '</td>'; }).join('') +
+          '<td>' + step + '</td>' +
+          '<td>' + (r.tools.length ? r.tools.map(function (k) { return TOOLS_SHORT[k] || escapeHtml(k); }).join(', ') : '<span class="muted">—</span>') + '</td>' +
+          '<td>' + (topics.length ? topics.join(', ') : '<span class="muted">—</span>') + '</td>' +
+          '<td>' + (r.profile_clicked_at ? 'Yes' : '<span class="muted">No</span>') + '</td>' +
+          '<td>' + adLabel(r) + '</td></tr>';
+      }).join('');
+
+      var totalPages = Math.max(1, data.total_pages);
+      wrap.innerHTML = '<div class="table-scroll"><table class="report-table checkin-table">' + head + rows + '</table></div>' +
+        '<div class="pagination"><button class="btn" id="prevPageBtn"' + (listPage <= 1 ? ' disabled' : '') + '>&larr; Prev</button>' +
+        '<span>Page ' + data.page + ' of ' + totalPages + ' (' + data.total + ' check-ins)</span>' +
+        '<button class="btn" id="nextPageBtn"' + (listPage >= totalPages ? ' disabled' : '') + '>Next &rarr;</button></div>';
+      document.getElementById('prevPageBtn').onclick = function () { if (listPage > 1) { listPage--; loadList(); } };
+      document.getElementById('nextPageBtn').onclick = function () { if (listPage < totalPages) { listPage++; loadList(); } };
+    }
+
+    document.getElementById('runBtn').addEventListener('click', runReport);
+    document.getElementById('exportBtn').addEventListener('click', function (e) {
+      // Export what the filters show now, even if Run report wasn't pressed again after changing them.
+      var f = filters();
+      if (!f.start || !f.end) { e.preventDefault(); document.getElementById('reportError').textContent = 'Period start and end are both required.'; return; }
+      this.href = '/api/admin/energy-tank.php?' + query(f, { action: 'export' });
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', function () {
+      fetch('/api/admin/auth.php?action=logout', { method: 'POST', credentials: 'same-origin' })
+        .finally(function () { window.location.href = '/admin/login.html'; });
+    });
+
+    // ── Init: live site on the live site, test rows elsewhere; all time ──
+    (async function init() {
+      var auth = await window.AdminAuthGuard.getState();
+      if (!auth.authenticated) return;
+      if (auth.admin) document.getElementById('adminWhoami').textContent = auth.admin.full_name || auth.admin.email;
+      document.getElementById('siteSelect').value = location.hostname === LIVE_HOST ? 'live' : 'test';
+      setRange('all');
+      runReport();
+    })();
+  </script>
+</body>
+</html>
