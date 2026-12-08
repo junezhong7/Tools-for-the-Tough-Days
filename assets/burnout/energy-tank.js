@@ -1,12 +1,15 @@
 /* Energy Tank (Burnout campaign), from Nic's approved handover of 7 Dec 2026 (website/app.js).
    Changes from the handover: the anonymous funnel events and check-in saving below, and the free
-   Wellbeing Profile button opens the live page instead of the sample walkthrough. Everything else
-   is unchanged. Original: References/June - Energy Tank Handover - 2026-12-07. */
+   Wellbeing Profile button opens the live page instead of the sample walkthrough, and the
+   "Private preview" bar with its funnel overview is gone (June, 8 Dec 2026). Also from June,
+   8 Dec: "Copy my step" sits in the green box, and the topic question and the Profile box have
+   their own screen (s-more) after the three tools. Everything else is unchanged. Original: References/June - Energy Tank Handover - 2026-12-07. */
 
 /* ---------- funnel events ----------
    Only the step reached is sent, to GA4 and Clarity: never the tank level, answers, reflection,
    chosen step, restart note or topic choices (handover note 3; privacy policy §12).
-   Proposed stages from handover note 4, plus "started" to see how many leave on the first screen.
+   Proposed stages from handover note 4, plus "started" to see how many leave on the first screen
+   and "more_viewed" for how many reach the topic question and the Profile box.
    once: count a step a single time per page load (going back and forward is not a second completion). */
 const trackedOnce = new Set();
 function track(name, params, onceKey){
@@ -152,8 +155,11 @@ function go(id,i){
   if(id==='q'){qi=i;renderQ();}
   if(id==='reflect')renderReflect();
   if(id==='step')renderStep();
-  if(id==='done'){
+  if(id==='more'){
+    track('energy_tank_more_viewed',{},'more_viewed');
     renderFeedback();
+  }
+  if(id==='done'){
     el('cText').textContent=state.committed;
     el('copyStatus').textContent='';
     el('copyFallback').hidden=true;
@@ -295,7 +301,6 @@ function pickFeedback(i){
   updateFeedback();
   cancelOtherSave();saveCheckin();
 }
-function openOverview(){el('funnelOverview').showModal();}
 function openTalk(){if(shiftTimer!==null)stopShift(true);if(breathTimer!==null)pauseBreath();el('talk').showModal();}
 const breathPatterns={box:[['Breathe in',4,0,1],['Hold',4,1,1],['Breathe out',4,1,0],['Hold',4,0,0]],exhale:[['Breathe in',4,0,1],['Breathe out',6,1,0]]};
 let shiftTimer=null,shiftUntil=0,breathTimer=null,breathSince=0,breathTime=0,breathMode='box';

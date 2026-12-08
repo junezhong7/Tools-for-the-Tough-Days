@@ -51,7 +51,7 @@ src="https://www.facebook.com/tr?id=1022504650555050&ev=PageView&noscript=1"/>
   })(window, document, "clarity", "script", "waf821qhxo");
 </script>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/burnout/energy-tank.css?v=20261208">
+<link rel="stylesheet" href="assets/burnout/energy-tank.css?v=20261208b">
 </head>
 <body>
 
@@ -61,9 +61,6 @@ src="https://www.facebook.com/tr?id=1022504650555050&ev=PageView&noscript=1"/>
   <a href="tel:1300224636">Beyond Blue 1300 22 4636</a>
   <a href="tel:000">Emergency 000</a>
 </div>
-
-<!-- Review aid from the handover. Nic decides whether it stays for launch (handover notes). -->
-<div class="proto">Private preview. Answers are saved anonymously when you lock in a step. <button type="button" class="review-link" onclick="openOverview()">Show funnel overview</button></div>
 
 <header>
   <a class="brand" href="index.html">TOOLS FOR THE<br>TOUGH DAYS<small>SELF-GUIDED SUPPORT</small></a>
@@ -155,6 +152,9 @@ src="https://www.facebook.com/tr?id=1022504650555050&ev=PageView&noscript=1"/>
     <div class="commit" data-clarity-mask="true">
       <div class="k">One thing I’ll try this week</div>
       <div class="v" id="cText"></div>
+      <button type="button" class="copy-step" onclick="copyCommit()">Copy my step</button>
+      <p id="copyStatus" role="status"></p>
+      <textarea class="step-field" id="copyFallback" readonly hidden aria-label="Your step to copy" data-clarity-mask="true"></textarea>
     </div>
     <section class="switch-tools" aria-labelledby="switchTitle">
       <p class="tag">Optional · Try one now</p>
@@ -173,14 +173,15 @@ src="https://www.facebook.com/tr?id=1022504650555050&ev=PageView&noscript=1"/>
         <div class="tool-picture"><img class="activity-photo" src="assets/burnout/images/beach-sunrise.jpg" alt="A soft sunrise over gentle waves at the beach" width="720" height="540"></div>
       </article>
     </section>
-    <p class="lead">Copy it somewhere you’ll see it again. This preview won’t keep it after you close the page.</p>
-    <button class="btn btn-ghost" onclick="copyCommit()">Copy my step</button>
-    <p id="copyStatus" role="status"></p>
-    <textarea class="step-field" id="copyFallback" readonly hidden aria-label="Your step to copy" data-clarity-mask="true"></textarea>
+    <button type="button" class="btn btn-primary next-step" onclick="go('more')">See what could help next</button>
+    <button class="back" onclick="restart()">↺ Start the check-in again</button>
+  </section>
 
+  <section class="screen" id="s-more">
+    <button type="button" class="back" onclick="go('done')">← Back to my step</button>
     <!-- Topic choices and the "Something else" text are saved anonymously with the check-in (api/energy-tank.php). -->
     <fieldset class="feedback" aria-describedby="feedbackHelp feedbackStatus" data-clarity-mask="true">
-      <legend>What would you most like a practical tool for next?</legend>
+      <legend><h2>What would you most like a practical tool for next?</h2></legend>
       <p class="field-help" id="feedbackHelp">Optional. Choose up to three topics, or skip this question.</p>
       <div class="feedback-choices" id="feedbackChoices"></div>
       <div class="feedback-other" id="feedbackOtherWrap" hidden>
@@ -197,7 +198,6 @@ src="https://www.facebook.com/tr?id=1022504650555050&ev=PageView&noscript=1"/>
       <!-- Live free Profile entry (handover note 2). ?from=energy-tank lets GA4 tell these visits apart on the Profile page. -->
       <a class="btn btn-primary" id="profileLink" href="wellbeing-profile.html?from=energy-tank">Try the free Wellbeing Profile</a>
     </div>
-    <button class="back" onclick="restart()">↺ Start the check-in again</button>
   </section>
 
   <section class="screen interactive-step" id="s-shift">
@@ -258,19 +258,6 @@ src="https://www.facebook.com/tr?id=1022504650555050&ev=PageView&noscript=1"/>
   <p>In immediate danger, call <a href="tel:000"><b>000</b></a>.</p>
 </dialog>
 
-<dialog class="demo-dialog" id="funnelOverview" aria-labelledby="funnelTitle">
-  <form method="dialog"><button class="close" aria-label="Close overview">×</button></form>
-  <p class="tag">Pilot proposal</p>
-  <h2 id="funnelTitle">The Energy Tank funnel</h2>
-  <ol class="funnel-map">
-    <li><strong>Organic reel:</strong> “Ever feel tired before work even starts?” Invite people to try the free Energy Tank.</li>
-    <li><strong>Energy Tank:</strong> Check your battery and answer four questions. Leave with one practical step, no sign-up.</li>
-    <li><strong>After locking in:</strong> Try an optional switch-off tool now, then explore the free Wellbeing Profile if you want a deeper look. There’s also one optional question about what would help next.</li>
-    <li><strong>After the free Profile result:</strong> Choose whether to buy the full report.</li>
-  </ol>
-  <form method="dialog"><button class="btn btn-primary">Return to preview</button></form>
-</dialog>
-
-<script src="assets/burnout/energy-tank.js?v=20261208"></script>
+<script src="assets/burnout/energy-tank.js?v=20261208b"></script>
 </body>
 </html>
