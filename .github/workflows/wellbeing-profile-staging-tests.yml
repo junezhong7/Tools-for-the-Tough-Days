@@ -1,0 +1,222 @@
+name: Wellbeing Profile isolated staging browser tests
+on:
+  push:
+    branches: [wellbeing-profile-review-test-20261212]
+permissions:
+  contents: read
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: disposable_ci_root_password
+          MYSQL_DATABASE: wellbeing_analytics_test
+          MYSQL_USER: wba_test
+          MYSQL_PASSWORD: disposable_ci_test_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply reviewed patch and build actual website
+        run: |
+          git apply --check Wellbeing_Profile_Reporting.patch
+          git apply Wellbeing_Profile_Reporting.patch
+          docker build -t wba-staging .
+      - name: Install disposable schema and synthetic admin and aggregate data
+        run: |
+          cat > "$RUNNER_TEMP/wba-stage-seed.php" <<'PHP'
+          <?php
+          declare(strict_types=1);
+          if (getenv('DB_NAME') !== 'wellbeing_analytics_test' || getenv('WBA_DISPOSABLE_TEST_DB') !== 'yes' || getenv('SITE_URL') !== 'http://127.0.0.1') throw new RuntimeException('Refusing non-disposable DB or origin.');
+          require '/var/www/html/lib/wellbeing_analytics.php';
+          $pdo=db();
+          function apply_sql(PDO $pdo,string $path):void {
+            $sql=file_get_contents($path);
+            $sql=preg_replace('/^(?:--.*|CREATE DATABASE.*|USE tttd;)[\r\n]*$/m','',$sql);
+            foreach(explode(';',$sql) as $statement) if(trim($statement)!=='') $pdo->exec($statement);
+          }
+          apply_sql($pdo,'/var/www/html/sql/schema.sql');
+          apply_sql($pdo,'/var/www/html/sql/2026-12-12-add-wellbeing-analytics.sql');
+          // Minimal version of the separate admin tables required by the unchanged auth middleware.
+          $pdo->exec("CREATE TABLE admin_users (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,email VARCHAR(255) NOT NULL UNIQUE,password_hash VARCHAR(255) NOT NULL,full_name VARCHAR(255) NOT NULL,status VARCHAR(16) NOT NULL)");
+          $pdo->exec("CREATE TABLE admin_sessions (id CHAR(64) PRIMARY KEY,admin_user_id INT UNSIGNED NOT NULL,ip_address VARCHAR(45),user_agent VARCHAR(512),expires_at DATETIME NOT NULL,last_active DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(admin_user_id) REFERENCES admin_users(id))");
+          $pdo->exec("ALTER TABLE audit_logs ADD COLUMN admin_user_id INT UNSIGNED NULL");
+          $pdo->prepare("INSERT INTO admin_users(email,password_hash,full_name,status) VALUES(?,?,?,?)")->execute(['stage-admin@example.invalid',password_hash('Fictional-stage-only-2026!', PASSWORD_DEFAULT),'Fictional staging administrator','active']);
+          $month=wba_now()->modify('first day of last month')->format('Y-m-01');
+          $usage=$pdo->prepare("INSERT INTO wellbeing_usage_counts(day,site,metric,source,medium,campaign,content,total) VALUES(?,?,?,?,?,?,?,?)");
+          foreach([['test','visits',12],['test','starts',9],['test','completed',6],['test','results',6],['test','report_paid',1],['live','visits',3]] as [$site,$metric,$total]) $usage->execute([$month,$site,$metric,'synthetic','qa','staging','fixture',$total]);
+          $answers=$pdo->prepare("INSERT INTO wellbeing_answer_counts(month_start,site,version,question,choice,total) VALUES(?,?,?,?,?,?)");
+          foreach([['__meta','__n',12],['1.1','__n',12],['1.1','1.1.a',2],['1.1','1.1.b',5],['1.1','1.1.g',6],['1.2','__n',12],['1.2','2',2],['1.2','4',5],['1.2','5',5],['1.3','__n',9],['1.3','1.3.a',5],['1.3','1.3.b',4]] as [$q,$c,$n]) $answers->execute([$month,'test',WBA_VERSION,$q,$c,$n]);
+          echo "Installed additive migration and fictional admin/closed-month fixture in disposable database.\n";
+          PHP
+          docker run --rm --network host \
+            -e DB_HOST=127.0.0.1 -e DB_PORT=3306 \
+            -e DB_NAME=wellbeing_analytics_test -e DB_USER=wba_test \
+            -e DB_PASS=disposable_ci_test_password -e DB_SSL_MODE=disable \
+            -e WBA_DISPOSABLE_TEST_DB=yes -e SITE_URL=http://127.0.0.1 \
+            -v "$RUNNER_TEMP/wba-stage-seed.php:/tmp/wba-stage-seed.php:ro" \
+            wba-staging php /tmp/wba-stage-seed.php
+      - name: Launch isolated Apache PHP web app
+        run: |
+          docker run --detach --name wba-stage --network host \
+            -e DB_HOST=127.0.0.1 -e DB_PORT=3306 \
+            -e DB_NAME=wellbeing_analytics_test -e DB_USER=wba_test \
+            -e DB_PASS=disposable_ci_test_password -e DB_SSL_MODE=disable \
+            -e WBA_DISPOSABLE_TEST_DB=yes -e SITE_URL=http://127.0.0.1 \
+            -e STRIPE_SECRET_KEY= -e SMTP_PASSWORD= \
+            wba-staging
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1/admin/login.html >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1/admin/login.html >/dev/null
+      - name: Install browser test runtime
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/wba-browser" playwright
+          node "$RUNNER_TEMP/wba-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Run end-to-end browser, HTTP API, admin and CSV checks
+        run: |
+          cat > "$RUNNER_TEMP/wba-stage-e2e.cjs" <<'JS'
+          const { chromium }=require('playwright');
+          const assert=require('node:assert/strict');
+          const fs=require('node:fs');
+          const crypto=require('node:crypto');
+          const BASE='http://127.0.0.1', API='/api/admin/wellbeing-profile.php';
+          const OUT=process.env.RUNNER_TEMP+'/wellbeing-staging-evidence';
+          fs.mkdirSync(OUT,{recursive:true});
+          const results=[];
+          function pass(label){results.push(label);console.log('PASS: '+label);}
+          const today=new Date().toLocaleDateString('en-CA',{timeZone:'Australia/Sydney'});
+          const prev=new Date(today.slice(0,7)+'-01T12:00:00Z');prev.setUTCDate(0);
+          const month=prev.toISOString().slice(0,7)+'-01';
+          const params=(site,start=today,end=today,action='summary')=>new URLSearchParams({action,site,start,end}).toString();
+          const url=(site,start,end,action)=>BASE+API+'?'+params(site,start,end,action);
+          const randomToken=()=>crypto.randomBytes(16).toString('hex');
+          const checkCode=async(res,want,label)=>{assert.equal(res.status(),want,label+' returned '+res.status());pass(label);};
+          async function blockExternal(context){
+            await context.route('**/*',route=>{let u=new URL(route.request().url());return u.origin===BASE?route.continue():route.abort();});
+          }
+          async function getSummary(context,site,start=today,end=today){const r=await context.request.get(url(site,start,end));assert.equal(r.status(),200);return await r.json();}
+          async function runProfile(browser,consent){
+            const context=await browser.newContext({viewport:{width:1280,height:900},serviceWorkers:'block'});
+            await blockExternal(context);
+            const page=await context.newPage(), requests=[], responses=[], errors=[];
+            page.on('pageerror',e=>errors.push(e.message));
+            page.on('request',r=>{if(r.url()===BASE+'/api/wellbeing-analytics.php'){const body=r.postDataJSON();requests.push(body);assert(!r.headers().cookie);}});
+            page.on('response',r=>{if(r.url()===BASE+'/api/wellbeing-analytics.php'||r.url()===BASE+'/api/wellbeing-score.php')responses.push({url:r.url(),status:r.status()});});
+            await page.goto(BASE+'/wellbeing-profile.html?utm_source=synthetic&utm_medium=qa&utm_campaign=staging',{waitUntil:'domcontentloaded'});
+            await page.locator('#ws-entry-adult').waitFor();
+            assert.equal(await page.locator('#ws-aggregate-consent').isChecked(),false);
+            await page.locator('#ws-entry-adult').check();
+            if(consent)await page.locator('#ws-aggregate-consent').check();
+            await page.locator('#ws-intro [data-go="questionnaire"]').click();
+            await page.locator('#ws-questionnaire').waitFor();
+            const chosen={'1.1':['1.1.g'],'3.1':['3.1.0'],'3.2':['3.2.1'],'3.3':['3.3.2'],'3.4':['3.4.3'],'3.5':['3.5.4'],'4.1':['4.1.a','4.1.g'],'4.2':['4.2.b'],'5.1':['5.1.a','5.1.d']};
+            for(let i=0;i<32;i++){
+              if(!(await page.locator('#ws-questionnaire').isVisible()))break;
+              const final=await page.evaluate(chosen=>{
+                const q=s=>document.querySelector(s), data=JSON.parse(q('#ws-source-data').textContent);
+                const item=data.questions.find(x=>x.question===q('#ws-question-title').textContent);
+                if(!item)throw new Error('Unknown question title');
+                const id=item.id, set=(selector,value)=>{const e=q(selector);if(!e)throw new Error('Missing '+selector);e.value=value;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));};
+                if(item.type==='slider')set('#ws-slider',String(id==='1.2'?5:id==='4.3'?3:4));
+                else if(item.type==='quiet_hours'){set('[data-hour="0"]','22');set('[data-hour="1"]','7');}
+                else if(item.type==='reminder_time')q('[data-reminder-choice][value="later"]').click();
+                else if(id==='1.4'){/* optional: deliberately skip */}
+                else {const options=chosen[id]||[q('#ws-question-options [data-answer="'+id+'"]').value];for(const value of options){const el=q('[data-answer="'+id+'"][value="'+value+'"]');if(!el)throw new Error('Missing '+value);if(!el.checked)el.click();}}
+                const next=q('[data-question-next]');if(next.disabled)throw new Error('Next disabled at '+id+': '+q('#ws-question-status').textContent);
+                const final=next.textContent.includes('See my summary');next.click();return final;
+              },chosen);
+              if(final){await page.locator('#ws-summary').waitFor({state:'visible',timeout:30000});break;}
+            }
+            assert(await page.locator('#ws-summary').isVisible(),'free summary visible');
+            assert(!(await page.locator('#ws-safety-check').isVisible()),'fictional normal path does not trigger safety gate');
+            if(await page.locator('#ws-primary-choice').isVisible()){
+              await page.locator('#ws-choice-options input').first().check();await page.locator('[data-choice-continue]').click();
+            }
+            assert(await page.locator('#ws-summary-result').isVisible(),'actual PHP score produced summary');
+            if(await page.locator('[data-fit]').isVisible()) {await page.locator('[data-fit]').click();await page.locator('#ws-primary-video').evaluate(v=>{v.dispatchEvent(new Event('play'));v.dispatchEvent(new Event('ended'));});}
+            await page.waitForFunction(()=>document.querySelector('#ws-summary')&&!document.querySelector('#ws-summary').hidden);
+            // Wait for non-blocking real fetches; ensure no pending or rejected analytics requests.
+            const deadline=Date.now()+10000;while(Date.now()<deadline && (responses.filter(x=>x.url.endsWith('wellbeing-analytics.php')).length<requests.length||!requests.some(x=>x.metric==='results'))){await new Promise(r=>setTimeout(r,100));}
+            assert(responses.some(r=>r.url.endsWith('wellbeing-score.php')&&r.status===200),'server scoring success');
+            assert(requests.some(x=>x.metric==='starts'));assert(requests.some(x=>x.metric==='completed'));assert(requests.some(x=>x.metric==='results'));
+            assert.equal(responses.filter(r=>r.url.endsWith('wellbeing-analytics.php')).length,requests.length,'all analytics resolved');
+            assert(responses.every(r=>r.status===200),JSON.stringify(responses.filter(r=>r.status!==200)));
+            const batches=requests.filter(x=>['answers','primary','fit'].includes(x.kind));
+            if(consent){assert.equal(batches.filter(x=>x.kind==='answers').length,1);assert.equal(batches.find(x=>x.kind==='answers').consent,true);assert(batches.every(x=>!('campaign' in x)));}
+            else assert.equal(batches.length,0,'declined consent never sent answer data');
+            assert(!errors.length,'browser errors '+errors.join('; '));
+            await context.close();
+            pass('Real questionnaire and PHP scoring completed; '+(consent?'opt-in answer batch saved':'declining consent sent no answer data'));
+          }
+          (async()=>{
+           const browser=await chromium.launch({headless:true});
+           try{
+             const guest=await browser.newContext({serviceWorkers:'block'});await blockExternal(guest);
+             await checkCode(await guest.request.get(url('test')),401,'Anonymous admin report forbidden');
+             await checkCode(await guest.request.get(url('test',today,today,'export')),401,'Anonymous CSV download forbidden');
+             const gp=await guest.newPage();await gp.goto(BASE+'/admin/wellbeing-profile.html');await gp.waitForURL('**/admin/login.html');pass('Unauthenticated dashboard redirects to admin login');await guest.close();
+             await runProfile(browser,true);await runProfile(browser,false);
+             const admin=await browser.newContext({viewport:{width:1440,height:960},acceptDownloads:true,serviceWorkers:'block'});await blockExternal(admin);
+             const page=await admin.newPage();await page.goto(BASE+'/admin/login.html',{waitUntil:'domcontentloaded'});
+             await page.locator('#email').fill('stage-admin@example.invalid');await page.locator('#password').fill('Fictional-stage-only-2026!');await page.locator('#submitBtn').click();
+             await page.waitForURL('**/admin/index.html');await page.getByRole('link',{name:'Energy Tank (Burnout)'}).waitFor();await page.getByRole('link',{name:'Wellbeing Profile',exact:true}).waitFor();
+             pass('Real simulated staff login and both report links in Member Admin');
+             await page.screenshot({path:OUT+'/01-member-admin-fictional.png'});
+             await page.getByRole('link',{name:'Energy Tank (Burnout)'}).click();await page.waitForURL('**/admin/energy-tank.html');await page.getByText('No check-ins for this site and period yet.').waitFor({timeout:15000});pass('Existing Energy Tank admin route still opens');
+             await page.goto(BASE+'/admin/index.html');await page.getByRole('link',{name:'Wellbeing Profile',exact:true}).click();
+             await page.waitForURL('**/admin/wellbeing-profile.html');await page.locator('#results h2').first().waitFor();
+             assert.equal(await page.locator('#siteSelect').inputValue(),'test');
+             const current=await getSummary(admin,'test');assert.equal(current.metrics.starts,2);assert.equal(current.metrics.completed,2);assert.equal(current.metrics.results,2);assert.equal(current.opt_in_submissions,1);assert.deepEqual(current.answer_groups,[]);
+             pass('Actual dashboard API matches two browser journeys, one consented submission and current-month confidentiality');
+             const live=await getSummary(admin,'live');assert.equal(live.metrics.starts,0);assert.equal(live.opt_in_submissions,0);
+             pass('Test-site events excluded from Live totals');
+             const full=await getSummary(admin,'test',month,today);const group=full.answer_groups.find(g=>g.month===month);
+             assert(group);assert.equal(group.questions['1.1'].choices['1.1.a'].count,null);assert.equal(group.questions['1.1'].choices['1.1.b'].count,5);assert(!group.questions['1.3']);assert.equal(group.questions['1.2'].choices['2'].count,null);assert.equal(group.questions['1.2'].choices['4'].count,null);
+             pass('Real API suppresses rare cells, complementary cells, small cohorts and open months');
+             const both=await getSummary(admin,'all',month,today);assert.equal(both.metrics.visits,full.metrics.visits+3);pass('Both site filter adds fictional Live usage separately');
+             const bad=await admin.request.get(BASE+API+'?action=summary&site=test&start=2026-02-30&end=2026-12-31');await checkCode(bad,422,'Invalid date rejected');
+             // Verify server-side API rejects unwanted payloads and deduplicates real HTTP requests.
+             const post=(data,headers={})=>admin.request.post(BASE+'/api/wellbeing-analytics.php',{data,headers:{'Content-Type':'application/json',...headers}});
+             await checkCode(await post({kind:'event',metric:'starts',token:randomToken(),email:'fictional@example.invalid'}),422,'Anonymous ingest rejects identity fields');
+             await checkCode(await post({kind:'primary',version:'wp-2026-12-12-v1',consent:false,answers:{primary:['AS']},token:randomToken()}),422,'Server rejects answer data without consent');
+             await checkCode(await post({kind:'event',metric:'starts',token:randomToken()},{Origin:'https://unrelated.invalid'}),403,'Cross-origin write rejected');
+             const event={kind:'event',metric:'visits',campaign:{source:'synthetic',medium:'qa',campaign:'replay'},token:randomToken()};
+             assert.equal((await post(event)).status(),200);assert.equal((await post(event)).status(),200);const after=await getSummary(admin,'test');assert.equal(after.metrics.visits,current.metrics.visits+1);pass('Duplicate HTTP receipt increases real MySQL counter once');
+             await page.locator('#startInput').fill(month);await page.locator('#endInput').fill(today);await page.locator('#runBtn').click();
+             await page.getByText('Released aggregate questions',{exact:false}).first().waitFor();
+             assert(await page.getByText('Suppressed',{exact:true}).count()>0);
+             assert(await page.locator('#results h2').count()>=7);
+             await page.screenshot({path:OUT+'/02-wellbeing-profile-fictional.png',fullPage:true});
+             await page.screenshot({path:OUT+'/03-wellbeing-overview-fictional.png'});
+             const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#exportBtn').click()]);await download.saveAs(OUT+'/wellbeing-report-fictional.csv');
+             const csv=fs.readFileSync(OUT+'/wellbeing-report-fictional.csv','utf8');assert(csv.includes('Suppressed'));assert(csv.includes('Feeling flat or low'));assert(csv.includes('Opt-in questionnaire submissions'));assert(!csv.includes('stage-admin@'));assert(!csv.includes(event.token));assert(!csv.includes('exact reminder time'));
+             pass('Visible report and real CSV download use same privacy-suppressed counts');
+             await page.setViewportSize({width:390,height:844});await page.screenshot({path:OUT+'/04-wellbeing-mobile-fictional.png'});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'page does not overflow mobile viewport');pass('Mobile report fits viewport');
+             await page.locator('#logoutBtn').click();await page.waitForURL('**/admin/login.html');await checkCode(await admin.request.get(url('test')),401,'Logout revokes admin access');
+             fs.writeFileSync(OUT+'/test-results.txt','Wellbeing Profile — isolated staging replica\nFictional data only; no Azure, live database, third parties, email or real Stripe payments.\n'+results.map(s=>'PASS: '+s).join('\n')+'\n');
+             console.log('STAGING RESULT: '+results.length+' checks passed.');
+           }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+          NODE_PATH="$RUNNER_TEMP/wba-browser/node_modules" node "$RUNNER_TEMP/wba-stage-e2e.cjs"
+      - name: Save synthetic browser screenshots and report evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wellbeing-profile-isolated-staging-evidence
+          path: ${{ runner.temp }}/wellbeing-staging-evidence
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Remove disposable website container
+        if: always()
+        run: docker rm -f wba-stage || true
