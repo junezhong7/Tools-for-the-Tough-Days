@@ -35,10 +35,10 @@ jobs:
         run: docker build --tag wba-review-test .
       - name: PHP syntax and regressions
         run: |
-          docker run --rm wba-review-test sh -c 'set -eu; for f in lib/wellbeing_analytics.php api/wellbeing-analytics.php api/admin/wellbeing-profile.php checkout.php lib/wellbeing_report.php webhooks/stripe.php tests/wellbeing_analytics_test.php tests/wellbeing_analytics_db_test.php; do php -l "$f"; done; php tests/wellbeing_scoring_test.php; php tests/wellbeing_report_test.php; php tests/wellbeing_analytics_test.php'
+          docker run --rm -v "$PWD:/var/www/html:ro" wba-review-test sh -c 'set -eu; for f in lib/wellbeing_analytics.php api/wellbeing-analytics.php api/admin/wellbeing-profile.php checkout.php lib/wellbeing_report.php webhooks/stripe.php tests/wellbeing_analytics_test.php tests/wellbeing_analytics_db_test.php; do php -l "$f"; done; php tests/wellbeing_scoring_test.php; php tests/wellbeing_report_test.php; php tests/wellbeing_analytics_test.php'
       - name: Real isolated MySQL counters and payment replay tests
         run: |
-          docker run --rm --network host \
+          docker run --rm --network host -v "$PWD:/var/www/html:ro" \
             -e DB_HOST=127.0.0.1 -e DB_PORT=3306 \
             -e DB_NAME=wellbeing_analytics_test -e DB_USER=wba_test \
             -e DB_PASS=disposable_ci_test_password -e DB_SSL_MODE=disable \
