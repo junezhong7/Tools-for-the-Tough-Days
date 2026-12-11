@@ -926,7 +926,24 @@
 +) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 --- a/wellbeing-profile.html
 +++ b/wellbeing-profile.html
-@@ -284,6 +284,12 @@
+@@ -19,15 +19,7 @@
+     gtag('config', 'G-VZVJ1JE6CR', location.hostname === 'www.toolsforthetoughdays.com.au' ? {page_location: location.href} : {page_location: location.href, debug_mode: true});
+   </script>
+   <script src="/scripts/utm-tracker.js"></script>
+-  <!-- Microsoft Clarity, same project as the other pages. The questionnaire, summary, report and
+-       follow-up screens carry data-clarity-mask, so recordings never show answers, results or emails. -->
+-  <script type="text/javascript">
+-    (function(c,l,a,r,i,t,y){
+-      c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+-      t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+-      y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+-    })(window, document, "clarity", "script", "waf821qhxo");
+-  </script>
++  <!-- No session replay on the Wellbeing Profile: interaction positions can reveal sensitive choices even when text is masked. -->
+   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+   <style>
+     /* Site crisis bar + nav, same rules as index.html */
+@@ -284,6 +276,12 @@
      <p>The Wellbeing Profile is for adults 18 and over who live in Australia.</p>
      <p>This questionnaire is for people who are safe right now. If you’re having thoughts of ending your life or harming yourself, please <a href="/crisis-support.html" data-entry-unsafe>get support immediately</a>.</p>
      <label class="ws-answer cursor-interaction"><input type="checkbox" id="ws-entry-adult"><span>I’m 18 or over and happy to take part</span></label>
@@ -939,7 +956,7 @@
      <p class="ws-small ws-status" id="ws-entry-status" role="alert"></p>
     </div>
     <div class="ws-actions"><button type="button" class="ws-primary cursor-interaction" data-go="questionnaire">Start the questionnaire</button></div>
-@@ -296,7 +302,7 @@
+@@ -296,7 +294,7 @@
   </section>
   <section class="ws-stage" id="ws-questionnaire" data-clarity-mask="true" role="tabpanel" hidden="">
    <div class="ws-prose">
@@ -948,7 +965,7 @@
     <div class="ws-kicker">During the questionnaire</div>
     <div class="ws-question-progress"><span id="ws-question-step">Question 1 of 20</span><span id="ws-question-group">What is going on</span></div>
     <progress id="ws-question-progress" value="5" max="100" aria-label="Questionnaire progress"></progress>
-@@ -309,10 +315,10 @@
+@@ -309,10 +307,10 @@
   </section>
   <section class="ws-stage" id="ws-summary" data-clarity-mask="true" role="tabpanel" hidden="">
    <div class="ws-prose">
@@ -961,7 +978,7 @@
   <div class="ws-actions"><button type="button" class="ws-primary cursor-interaction" data-go="questionnaire">Start the questionnaire</button></div>
  </div>
  <div id="ws-safety-check" hidden="">
-@@ -382,20 +388,27 @@
+@@ -382,23 +380,28 @@
    </div>
   </section>
  <section class="ws-stage" id="ws-resources" role="tabpanel" hidden><div class="ws-prose"><div class="ws-kicker">Your wellbeing resources</div><h1>Support that fits your everyday life</h1><p id="launch-resource-intro"></p><p>Tools for the Tough Days gives you access to our resource library, with practical ideas and activities to explore at your own pace.</p><h2>Choose your subscription</h2><div class="launch-plans"><section class="launch-plan"><h3>Monthly</h3><div class="launch-price">$9.95 <span>per month</span></div><p>Renews automatically each month until cancelled.</p><div class="ws-actions"><button type="button" class="ws-primary cursor-interaction" data-launch="monthly">Choose monthly</button></div></section><section class="launch-plan"><h3>Annual</h3><div class="launch-price">$99 <span>per year</span></div><p>Renews automatically each year until cancelled.</p><div class="ws-actions"><button type="button" class="ws-primary cursor-interaction" data-launch="annual">Choose annual</button></div></section></div><p>Both options include the same access to all platform resources. The personalised report is purchased separately.</p><p>Cancel before your next renewal to stop future charges. Your subscription access continues until the end of your paid period.</p><p class="ws-small">You’ll sign in or create an account before paying. Payment is handled securely by Stripe.</p><div class="ws-actions"><button type="button" class="ws-primary cursor-interaction" data-launch="skip-resources">Not now</button></div></div></section><section class="ws-stage" id="ws-interest" data-clarity-mask="true" role="tabpanel" hidden><div class="ws-prose"><p class="ws-note" id="launch-interest-status" role="status" hidden></p><div class="ws-kicker">A future option</div><h1>Would you be interested in a personalised 90-day wellbeing journey?</h1><p>We’re preparing a guided journey based on your Wellbeing Profile, exploring your primary driver and, where your answers identify one, a distinct secondary driver.</p><p>The journey will offer brief daily insights and manageable actions to help you explore your patterns in everyday life.</p><div class="launch-note"><p>The planned subscription is <strong>$29.95 per month</strong>, including the journey and access to our wellbeing resource library. It would replace the resource-only subscription if you choose to join.</p><p><strong>The journey is not available yet.</strong> We’d like to understand whether it interests you.</p><p>Indicating interest does not start a subscription, change an existing plan or take any payment.</p></div><div class="ws-actions"><button type="button" class="ws-primary cursor-interaction" data-interest="yes">Yes, I’m interested</button><button type="button" class="cursor-interaction" data-interest="maybe">Maybe</button><button type="button" class="cursor-interaction" data-interest="no">Not at the moment</button></div></div></section><section class="ws-stage" id="ws-followup" data-clarity-mask="true" role="tabpanel" hidden><div class="ws-prose"><div class="ws-kicker">Your choice</div><h1>Would you like us to email you in a month?</h1><p>If now isn’t the right time, we can check back with you in a month about the personalised 90-day wellbeing journey.</p><div class="ws-actions"><button type="button" class="ws-primary cursor-interaction" data-followup="yes">Yes please</button><button type="button" class="cursor-interaction" data-followup="no">No thanks</button></div><p class="ws-small ws-status" id="launch-followup-status" role="status" aria-live="polite"></p></div></section><section class="ws-stage" id="ws-closing" data-clarity-mask="true" role="tabpanel" hidden><div class="ws-prose"><div class="ws-kicker">Whenever you’re ready</div><h1>Thanks for taking the time to explore your Wellbeing Profile.</h1><p id="launch-closing-status" role="status"></p><p>You’re welcome to come back whenever the time feels right. If you have any questions about our resources or access, please get in touch.</p><div class="ws-actions"><button type="button" class="ws-primary cursor-interaction" data-go="report" data-needs-report hidden>View my full report</button><button type="button" class="ws-primary cursor-interaction" data-go="summary" data-needs-result>Back to my free summary</button><button type="button" class="cursor-interaction" data-go="resources">Explore resource subscriptions</button></div></div></section>
@@ -988,9 +1005,12 @@
 + const metric={wellbeing_profile_started:'starts',wellbeing_profile_completed:'completed',wellbeing_profile_result_viewed:'results',wellbeing_profile_checkout_started:'checkout'}[name];
 + if(metric)wpEvent(metric);
   try{if(typeof gtag==='function')gtag('event',name,params||{});}catch(e){}
-  // Same step names in Clarity, so recordings can be filtered and funnels built for this single-page flow.
-  try{if(typeof clarity==='function')clarity('event',name);}catch(e){}
-@@ -407,7 +420,7 @@
+- // Same step names in Clarity, so recordings can be filtered and funnels built for this single-page flow.
+- try{if(typeof clarity==='function')clarity('event',name);}catch(e){}
+ }
+ // For events sent just before leaving the page: continue once GA4 has the hit, or after 1 s if it is blocked.
+ function trackThenGo(name,params,go){
+@@ -407,7 +410,7 @@
   track(name,Object.assign({},params,{event_callback:next,event_timeout:1000}));
  }
  // driverPreview: the driver whose content is shown (BP only as the journey/report example until a result exists).
@@ -999,7 +1019,7 @@
  // eligible: the three "Before you start" boxes were ticked this visit (not saved; asked again on the next visit).
  const state={driverPreview:'BP',screen:'intro',section:3,neutral:false,spacing:22,phase:0,resultFit:'pending',result:null,safety:'none',stage:null,chosen:null,noPrimary:null,eligible:false};
  // Approved one-line descriptions for the near-tie choice (primary-choice reference, 2 Nov 2026).
-@@ -430,6 +443,8 @@
+@@ -430,6 +433,8 @@
  function render(){
  // While the safety check is open or crisis support is shown: no journey, report or bundle (prices).
  if((state.safety==='check'||state.safety==='crisis')&&['offer','report','resources','interest','followup','checkout'].includes(state.screen))state.screen='summary';
@@ -1008,7 +1028,7 @@
  if(state.screen!=='intro')q('#ws-intro-video').pause();
  if(state.screen!=='summary'||state.neutral)q('#ws-summary-video').pause();
  if(state.resultFit==='unconfirmed')state.neutral=true;
-@@ -474,7 +489,10 @@
+@@ -474,7 +479,10 @@
   if(choosing)renderChoice();
   q('#ws-summary-result').hidden=!(r&&!restricted&&(state.stage==='single'||none));
   // Primary driver, its video and the summary are on screen (after any near-tie choice or safety check).
@@ -1020,7 +1040,7 @@
   q('#ws-recent-change').hidden=!(r&&r.recent_change);
   q('#ws-no-primary').hidden=!none;
   if(none){
-@@ -507,6 +525,7 @@
+@@ -507,6 +515,7 @@
    const r=await res.json().catch(()=>null);
    if(!res.ok||!r||!r.primary||!r.safety)throw new Error('score');
    track('wellbeing_profile_completed',{},true);
@@ -1028,7 +1048,7 @@
    applyScore(r);render();save();
    root.scrollIntoView({block:'start'});
   }catch(e){q('#ws-question-status').textContent='We couldn’t create your summary just now. Please check your connection and try again.';}
-@@ -521,6 +540,9 @@
+@@ -521,6 +530,9 @@
  function applySaved(){}
  
  root.addEventListener('play',e=>{if(e.target.tagName==='VIDEO')qa('video').forEach(v=>{if(v!==e.target)v.pause();});},true);
@@ -1038,7 +1058,7 @@
  // The questionnaire only starts once the "Before you start" 18+ box is ticked.
  function entryConfirmed(){
   if(state.eligible)return true;
-@@ -545,7 +567,7 @@
+@@ -545,7 +557,7 @@
  
  if(b.hasAttribute('data-fit')||b.hasAttribute('data-disagree')||b.hasAttribute('data-unconfirmed')){
   const fit=b.hasAttribute('data-fit')?'fits':b.hasAttribute('data-disagree')?'disagrees':'unconfirmed';
@@ -1047,7 +1067,7 @@
   state.resultFit=fit;render();
  }
  if(b.hasAttribute('data-review-answers')){state.screen='questionnaire';questionIndex=0;render();save();}
-@@ -630,6 +652,7 @@
+@@ -630,6 +642,7 @@
  }
  function renderQuestion(){
   const items=visibleQuestions();questionIndex=Math.min(Math.max(0,questionIndex),items.length-1);const item=items[questionIndex];
@@ -1055,7 +1075,7 @@
   q('#ws-question-step').textContent='Question '+(questionIndex+1)+' of '+items.length;
   q('#ws-question-group').textContent=data.questionGroups[item.section];
   q('#ws-question-progress').value=Math.round((questionIndex+1)/items.length*100);
-@@ -765,8 +788,8 @@
+@@ -765,8 +778,8 @@
  // ── Live launch flow (Nic's launch sketch, 23 Nov 2026) ─────────────────────
  // Report purchase and viewer, resource subscription, journey interest and the one-month follow-up.
  // Payment and fulfilment happen on the server (checkout.php, webhooks/stripe.php, api/wellbeing-report.php);
@@ -1066,7 +1086,7 @@
  qa('[role="tabpanel"]').forEach(n=>n.setAttribute('role','region'));
  const REPORT_QUESTIONS=SCORED_QUESTIONS.concat(['1.3','2.2','6.3a','6.5','6.5b']);
  const PENDING_REPORT='wp_pending_report',PENDING_FOLLOWUP='wp_pending_followup';
-@@ -912,6 +935,7 @@
+@@ -912,6 +925,7 @@
   window.print();
  }
  function subscribe(plan){
@@ -1074,7 +1094,7 @@
   const target='/checkout.php?product=individual_resource_'+(plan==='monthly'?'monthly':'yearly');
   location.href=launch.signedIn===false?'/login.html?redirect='+encodeURIComponent(target):target;
  }
-@@ -966,6 +990,7 @@
+@@ -966,6 +980,7 @@
   const session=params.get('report_session'),cancelled=params.get('report_cancelled'),resume=params.get('resume'),view=params.get('view'),subscribed=params.get('subscribed');
   // Every load counts as a visit; return_from separates first arrivals ("none") from coming back after checkout or sign-in.
   track('wellbeing_profile_view',{return_from:session?'checkout':cancelled?'checkout_cancelled':resume?'sign_in':subscribed?'subscription':'none'});
@@ -1084,6 +1104,15 @@
   if(cancelled&&/^\d+$/.test(cancelled)){launch.cancelledRun=cancelled;state.screen='offer';}
 --- a/privacy-policy.html
 +++ b/privacy-policy.html
+@@ -516,7 +516,7 @@
+     <div class="page-header-orb" aria-hidden="true"></div>
+     <p class="eyebrow">Legal</p>
+     <h1>Privacy Policy</h1>
+-    <p class="updated">Last updated: October 2026</p>
++    <p class="updated">Last updated: December 2026</p>
+     <span class="legal-note">Compliant with the Australian Privacy Act 1988</span>
+   </header>
+ 
 @@ -614,6 +614,10 @@
      <!-- Section 4 -->
      <div class="legal-section" id="s4">
@@ -1095,6 +1124,15 @@
        <p>We collect mood and wellbeing data on the basis of your explicit consent, provided when you register and confirmed each time you complete a check-in. You may withdraw consent at any time by requesting account deactivation. Withdrawal of consent will result in the deletion of your personal data in accordance with Section 9 of this Policy.</p>
      </div>
  
+@@ -748,7 +752,7 @@
+     <!-- Section 12 -->
+     <div class="legal-section" id="s12">
+       <h2>12. Cookies and analytics</h2>
+-      <p>The Platform uses Google Analytics and Microsoft Clarity to collect anonymised usage data. This helps us understand how the Platform is used so we can improve it. Data collected by these services is aggregated and does not identify individual users. Microsoft Clarity may record session interactions such as clicks and scrolls in anonymised form to help us identify usability issues.</p>
++      <p>The Platform uses Google Analytics and Microsoft Clarity to collect anonymised usage data. This helps us understand how the Platform is used so we can improve it. Data collected by these services is aggregated and does not identify individual users. Microsoft Clarity may record session interactions such as clicks and scrolls in anonymised form to help us identify usability issues. Session recordings are not used on the Wellbeing Profile questionnaire or its results screens.</p>
+       <p>The Platform may use cookies or local storage to maintain your session and preferences. These are functional and do not track you across other websites.</p>
+       <h3>Meta Pixel</h3>
+       <p>Our public web pages use the Meta Pixel, a tool provided by Meta Platforms, Inc. (the owner of Facebook and Instagram). The Pixel uses cookies to record visits to our pages and certain actions, such as requesting our free guide. This helps us measure whether our ads are working and show relevant ads on Facebook and Instagram to people who have visited our website or requested the guide.</p>
 --- a/checkout.php
 +++ b/checkout.php
 @@ -290,6 +290,12 @@
@@ -1151,7 +1189,7 @@
      } elseif ($session->mode === 'payment' && ($session->metadata['product_key'] ?? '') === 'wellbeing_report') {
 --- /dev/null
 +++ b/tests/wellbeing_analytics_client_test.cjs
-@@ -0,0 +1,29 @@
+@@ -0,0 +1,31 @@
 +const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const crypto=require('node:crypto').webcrypto;
 +const {normalise,campaignFrom,makeClient}=require('../scripts/wellbeing-analytics.js');
 +const {renderReport,esc,pct}=require('../admin/wellbeing-profile.js');
@@ -1181,6 +1219,8 @@
 + assert.match(renderReport({installed:false}),/Setup required/);const d={installed:true,metrics:{visits:0},labels:{},min_respondents:10,questions:{'1.1':{label:'Hardest',multi:true}},answer_groups:[{month:'2026-11-01',site:'live',questions:{'1.1':{respondents:12,choices:[{label:'Sleep',count:null},{label:'Stress',count:4}]}}}],campaigns:[{source:'<img onerror=bad>',metrics:{}}]};
 + const s=renderReport(d);assert.match(s,/Suppressed/);assert.match(s,/&lt;img onerror=bad&gt;/);assert.doesNotMatch(s,/<img onerror/);assert.ok(!s.includes('NaN'));assert.equal(pct(1,0),'—');assert.equal(esc('<'), '&lt;');
 +});
++
++test('no Clarity session replay or interaction event calls on the sensitive profile',()=>{assert.doesNotMatch(profile,/clarity\.ms|typeof\s+clarity|clarity\s*\(/i);assert.match(profile,/No session replay on the Wellbeing Profile/);const policy=fs.readFileSync(path.join(__dirname,'../privacy-policy.html'),'utf8');assert.match(policy,/Session recordings are not used on the Wellbeing Profile/);});
 --- /dev/null
 +++ b/tests/wellbeing_analytics_test.php
 @@ -0,0 +1,28 @@
