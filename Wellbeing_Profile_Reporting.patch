@@ -1,0 +1,1254 @@
+--- a/.gitignore
++++ b/.gitignore
+@@ -9,6 +9,7 @@
+ 
+ # Ignore all files under any sql folder
+ **/sql/**
++!sql/2026-12-12-add-wellbeing-analytics.sql
+ 
+ # Ignore page-update folder
+ page-update/
+--- a/admin/index.html
++++ b/admin/index.html
+@@ -164,6 +164,7 @@
+       <a class="btn" href="/admin/personal-reports.html" style="margin-right: 12px; text-decoration: none;">Personal reports</a>
+       <a class="btn" href="/admin/lead-magnet.html" style="margin-right: 12px; text-decoration: none;">Free guide signups</a>
+       <a class="btn" href="/admin/energy-tank.html" style="margin-right: 12px; text-decoration: none;">Energy Tank (Burnout)</a>
++      <a class="btn" href="/admin/wellbeing-profile.html" style="margin-right: 12px; text-decoration: none;">Wellbeing Profile</a>
+       <a class="btn" href="/admin/push.html" style="margin-right: 12px; text-decoration: none;">Push notifications</a>
+       <span id="adminWhoami"></span>
+       <button class="btn" id="logoutBtn">Sign out</button>
+--- /dev/null
++++ b/admin/wellbeing-profile.html
+@@ -0,0 +1,159 @@
++<!DOCTYPE html>
++<html lang="en">
++<head>
++<meta charset="UTF-8" />
++<!-- Internal staff page: no GTM, Meta Pixel, GA4 or Clarity. -->
++  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
++  <meta name="robots" content="noindex" />
++  <title>Wellbeing Profile report &mdash; Tools for the Tough Days</title>
++  <link rel="icon" type="image/png" href="/data/TOUGH%20DAYS_LOGO.png" />
++  <link rel="stylesheet" href="/assets/theme-unified.css" />
++  <style>
++    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
++
++    body { background: var(--ui-cream); color: var(--ui-charcoal); }
++
++    header.topbar {
++      background: #fff;
++      border-bottom: 1px solid var(--ui-border);
++      padding: 16px 28px;
++      display: flex;
++      align-items: center;
++      justify-content: space-between;
++    }
++
++    header.topbar h1 { font-size: 1.1rem; color: var(--ui-teal-dark); }
++
++    #adminWhoami { font-size: 0.85rem; color: var(--ui-muted); margin-right: 16px; }
++
++    .btn {
++      padding: 8px 16px;
++      border-radius: 8px;
++      border: 1.5px solid var(--ui-border);
++      background: #fff;
++      color: var(--ui-charcoal);
++      font-size: 0.85rem;
++      font-weight: 600;
++      cursor: pointer;
++      text-decoration: none;
++      display: inline-block;
++    }
++
++    .btn:hover { border-color: var(--ui-teal); }
++    .btn.primary { background: var(--ui-teal); color: #fff; border-color: var(--ui-teal); }
++    .btn.primary:hover { background: var(--ui-teal-dark); }
++    .btn:disabled { opacity: 0.5; cursor: default; }
++
++    main { max-width: 1100px; margin: 0 auto; padding: 24px 28px 60px; }
++
++    nav.backlink { margin-bottom: 16px; font-size: 0.85rem; }
++    nav.backlink a { color: var(--ui-muted); text-decoration: none; }
++    nav.backlink a:hover { color: var(--ui-teal-dark); }
++
++    .card {
++      background: #fff;
++      border-radius: 12px;
++      box-shadow: var(--ui-shadow);
++      padding: 24px;
++      margin-bottom: 20px;
++    }
++
++    .card h2 { font-size: 1rem; color: var(--ui-teal-dark); margin-bottom: 6px; }
++
++    .report-subtitle { font-size: 0.85rem; color: var(--ui-muted); margin-bottom: 14px; }
++
++    .field-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
++    .field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 160px; }
++    .field label { font-size: 0.78rem; color: var(--ui-muted); font-weight: 600; }
++    .field input, .field select {
++      padding: 9px 12px;
++      border: 1.5px solid var(--ui-border);
++      border-radius: 8px;
++      font-size: 0.88rem;
++      background: #fff;
++    }
++
++    .quick-range { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
++    .quick-range .btn {
++      padding: 5px 12px;
++      font-size: 0.78rem;
++      color: var(--ui-teal-dark);
++      background: var(--ui-teal-light);
++      border-color: transparent;
++    }
++    .quick-range .btn:hover { border-color: var(--ui-teal); }
++    .quick-range .btn.active { background: var(--ui-teal); color: #fff; }
++
++    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
++
++    .field-msg { font-size: 0.82rem; margin-top: 10px; }
++    .field-msg.error { color: #c0392b; }
++
++    .metric-grid {
++      display: grid;
++      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
++      gap: 14px;
++      margin-top: 10px;
++    }
++    .metric-tile { background: var(--ui-teal-light); border-radius: 10px; padding: 14px 16px; }
++    .metric-tile .value { font-size: 1.5rem; font-weight: 700; color: var(--ui-teal-dark); }
++    .metric-tile .label { font-size: 0.78rem; color: var(--ui-muted); margin-top: 2px; }
++
++    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 28px; }
++
++    .report-table-title { font-size: 0.85rem; font-weight: 700; color: var(--ui-teal-dark); margin: 14px 0 6px; }
++    .report-table { width: 100%; font-size: 0.85rem; border-collapse: collapse; }
++    .report-table th { text-align: left; padding: 7px 10px; color: var(--ui-muted); font-weight: 600; border-bottom: 1.5px solid var(--ui-border); white-space: nowrap; }
++    .report-table td { padding: 7px 10px; border-bottom: 1px solid var(--ui-border); vertical-align: top; }
++    .report-table td.num, .report-table th.num { text-align: right; white-space: nowrap; }
++    .table-scroll { overflow-x: auto; }
++    .checkin-table { min-width: 1400px; }
++    .checkin-table td { font-size: 0.8rem; }
++    .checkin-table td.time { white-space: nowrap; }
++
++    .other-list { list-style: none; }
++    .other-list li { padding: 8px 0; border-bottom: 1px solid var(--ui-border); font-size: 0.86rem; white-space: pre-wrap; overflow-wrap: anywhere; }
++    .other-list li:last-child { border-bottom: none; }
++    .other-list time { display: block; font-size: 0.74rem; color: var(--ui-muted); }
++
++    .empty-state { padding: 20px; text-align: center; color: var(--ui-muted); font-size: 0.88rem; background: #f6f4ef; border-radius: 10px; }
++    .muted { color: var(--ui-muted); }
++
++    .pagination { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 0.85rem; color: var(--ui-muted); }
++  
++    .wba-bar { min-width: 90px; width: 28%; }
++    .wba-track { height: 9px; border-radius: 5px; background: var(--ui-teal-light); overflow: hidden; }
++    .wba-fill { height: 100%; background: var(--ui-teal); border-radius: 5px; }
++    .wba-section { margin-top: 20px; }
++    .wba-section summary { cursor: pointer; padding: 12px 0; color: var(--ui-teal-dark); font-weight: 700; border-bottom: 1px solid var(--ui-border); }
++    .wba-question { margin: 16px 0 24px; padding-bottom: 10px; border-bottom: 1px solid var(--ui-border); }
++    .wba-question h3 { font-size: .94rem; line-height: 1.35; margin-bottom: 6px; }
++    .wba-tag { display: inline-block; font-size: .74rem; background: var(--ui-teal-light); color: var(--ui-teal-dark); border-radius: 4px; padding: 2px 8px; margin: 0 0 10px; }
++    .wba-note { background: #f6f4ef; border-radius: 8px; font-size: .86rem; padding: 12px; margin-top: 12px; line-height: 1.5; }
++    .wba-campaigns { min-width: 650px; }
++    .wba-section details { margin: 10px 0; }
++    @media (max-width: 600px) { main {padding: 16px 12px 40px;} .card {padding: 15px;} header.topbar {padding: 12px;} #adminWhoami {display:none;} .wba-bar {width: 20%; min-width: 52px;} .report-table td,.report-table th {padding: 6px 4px;} }
++  </style>
++</head>
++<body data-auth="required">
++  <header class="topbar"><h1>Wellbeing Profile</h1><div><span id="adminWhoami"></span><button class="btn" id="logoutBtn">Sign out</button></div></header>
++  <main>
++    <nav class="backlink"><a href="/admin/index.html">&larr; Back to member admin</a></nav>
++    <div class="card">
++      <h2>Wellbeing Profile reporting</h2>
++      <p class="report-subtitle">First-party journey counts and optional anonymous answer statistics. Dates are Sydney time, like the Energy Tank report. No individual questionnaire records are available here.</p>
++      <div class="field-row">
++        <div class="field"><label for="siteSelect">Site</label><select id="siteSelect"><option value="live">Live site</option><option value="test">Test sites (sand)</option><option value="all">Both</option></select></div>
++        <div class="field"><label for="startInput">Period start</label><input type="date" id="startInput"/></div>
++        <div class="field"><label for="endInput">Period end</label><input type="date" id="endInput"/></div>
++      </div>
++      <div class="quick-range" id="quickRange"><button type="button" class="btn" data-days="7">Last 7 days</button><button type="button" class="btn" data-days="30">Last 30 days</button><button type="button" class="btn" data-days="90">Last 90 days</button><button type="button" class="btn" data-days="all">All time</button></div>
++      <div class="actions"><button class="btn primary" id="runBtn">Run report</button><a class="btn" id="exportBtn" href="#" aria-disabled="true">Export CSV</a></div>
++      <p class="field-msg error" id="reportError" role="alert"></p>
++    </div>
++    <div id="results" aria-live="polite"><p class="empty-state">Loading report…</p></div>
++  </main>
++  <script src="/admin/admin-guard.js"></script>
++  <script src="/admin/wellbeing-profile.js"></script>
++</body>
++</html>
+--- /dev/null
++++ b/admin/wellbeing-profile.js
+@@ -0,0 +1,63 @@
++/* Admin-only view. The server does authentication, filtering and suppression. */
++(function(global){
++'use strict';
++const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
++const n=value=>Number.isFinite(Number(value))&&Number(value)>=0?Number(value):0;
++const fmt=value=>n(value).toLocaleString('en-AU');
++const pct=(value,base)=>base>0?Math.round(100*n(value)/n(base))+'%':'—';
++function card(title,body,desc=''){return `<section class="card"><h2>${esc(title)}</h2>${desc?`<p class="report-subtitle">${esc(desc)}</p>`:''}${body}</section>`;}
++function table(headers,rows,cls=''){return `<div class="table-scroll"><table class="report-table ${cls}"><thead><tr>${headers.map((h,i)=>`<th ${i?'class="num"':''} scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;}
++function bar(value,total){return `<div class="wba-track" aria-hidden="true"><div class="wba-fill" style="width:${Math.min(100,total?100*n(value)/n(total):0)}%"></div></div>`;}
++function metricRows(keys,m,labels,baseline){return keys.map(k=>`<tr><td>${esc(labels[k])}</td><td class="wba-bar">${bar(m[k],baseline)}</td><td class="num">${fmt(m[k])}</td><td class="num muted">${pct(m[k],baseline)}</td></tr>`);}
++function renderReport(d){
++ if(!d.installed)return card('Setup required','<p class="empty-state">Reporting tables have not been installed yet. Ask the site maintainer to apply the additive Wellbeing analytics migration before collecting data.</p>');
++ const m=d.metrics||{},labels=d.labels||{},v=key=>n(m[key]);
++ const tiles=['visits','starts','completed','results','checkout','report_paid','monthly_paid','yearly_paid'].map(k=>`<div class="metric-tile"><div class="value">${fmt(m[k])}</div><div class="label">${esc(labels[k])}</div></div>`).join('');
++ let html=card('Overview',`<div class="metric-grid">${tiles}</div><p class="wba-note">Counts are events, not unique people. They begin when the new feature is deployed; earlier activity is not backfilled. Payment counts come from verified Stripe checkouts and exclude Stripe test-mode payments from Live. A genuine customer vs an owner test on live Stripe still requires manual reconciliation. Payment dates may differ from journey dates.</p>`);
++ html+=card('Questionnaire and conversion funnel',table(['Stage','Share of visits','Count','% of visits'],metricRows(['visits','starts','completed','results','offer','checkout','report_paid','resources','subscription_checkout','monthly_paid','yearly_paid'],m,labels,v('visits')))+`<p class="wba-note">Start / visit: <strong>${pct(v('starts'),v('visits'))}</strong> &nbsp; Completion / start: <strong>${pct(v('completed'),v('starts'))}</strong> &nbsp; Report payments / completion: <strong>${pct(v('report_paid'),v('completed'))}</strong>. These are period activity ratios, not linked cohort conversion rates; some may exceed 100% because visitors return or pay later.</p>`);
++ html+=card('Where visitors get to',table(['Section reached','Share of starts','Count','% of starts'],metricRows(['section_1','section_2','section_3','section_4','section_5','section_6'],m,labels,v('starts'))),'Counts each fixed questionnaire section once per page load. Conditional question visits and safety actions are not tracked.');
++ const videos=[['Introduction','intro'],['Welcome summary','summary'],['Primary description','driver']].map(([label,k])=>`<tr><td>${label}</td><td class="num">${fmt(v(k+'_play'))}</td><td class="num">${fmt(v(k+'_end'))}</td><td class="num">${pct(v(k+'_end'),v(k+'_play'))}</td></tr>`);
++ html+=card('Video engagement',table(['Video','Started','Reached end','End / start'],videos),'“Reached end” is the browser ended event; it does not prove someone watched continuously.');
++ const groups=d.answer_groups||[];
++ let answers=`<div class="metric-grid"><div class="metric-tile"><div class="value">${fmt(d.opt_in_submissions)}</div><div class="label">Opt-in questionnaire submissions (whole months)</div></div></div><p class="wba-note">Only opt-in responses contribute. Results are released for closed calendar months touching the selected date range (months may extend outside the date filter), separated by Live / Test. Each question needs at least ${n(d.min_respondents)} submissions; rare, near-unanimous or potentially identifying group values are suppressed. No individual answers, exact reminder times, safety-check responses or campaign-based answer breakdowns are available. Multiple-choice counts may exceed 100% combined.</p>`;
++ if(!groups.length)answers+='<p class="empty-state">No answer groups can be displayed yet. The current month is not complete or there are insufficient responses for the privacy threshold.</p>';
++ for(const group of groups){
++   const fields=group.questions||{};
++   answers+=`<details class="wba-section" open><summary>${esc(String(group.month).slice(0,7))} · ${esc(group.site==='live'?'Live':'Test')} · Released aggregate questions</summary>`;
++   const ordered=['1.1','1.3','5.1','6.5','6.5b','primary','fit',...Object.keys(d.questions||{}).filter(k=>!['1.1','1.3','5.1','6.5','6.5b','primary','fit'].includes(k))];
++   for(const key of ordered){
++     const item=fields[key];if(!item)continue;const schema=d.questions[key]||{};
++     const rows=Object.values(item.choices).map(c=>`<tr><td>${esc(c.label)}</td><td class="wba-bar">${c.count===null?'':bar(c.count,item.respondents)}</td><td class="num">${c.count===null?'—':fmt(c.count)}</td><td class="num muted">${c.count===null?'Suppressed':pct(c.count,item.respondents)}</td></tr>`);
++     answers+=`<div class="wba-question"><h3>${esc(schema.label||key)}</h3><span class="wba-tag">${fmt(item.respondents)} submissions${schema.multi?' · Multiple selections':''}</span>${table(['Answer','Share','Count','% of submissions'],rows)}</div>`;
++   }
++   answers+='<p class="muted">Questions absent from this section did not meet the release rules.</p></details>';
++ }
++ html+=card('Questionnaire answers, goals and driver feedback',answers,'Aggregated marginals only; counts do not reveal which answers were selected together.');
++ const cm=(d.campaigns||[]).map(row=>`<tr><td>${esc([row.source,row.medium,row.campaign,row.content].filter(Boolean).join(' / ')||'No tags / returning visitor')}</td>${['visits','starts','completed','results','checkout','subscription_checkout'].map(k=>`<td class="num">${fmt(row.metrics[k])}</td>`).join('')}</tr>`);
++ html+=card('Campaign attribution',cm.length?table(['Source / medium / campaign / content','Visits','Starts','Completed','Results','Report checkout','Library clicks'],cm,'wba-campaigns'):'<p class="empty-state">No campaign activity in this period.</p>','Incoming UTM campaign labels on the current page only. No identity or answer linkage; verified payments are reported separately above.');
++ const daily=[...(d.daily||[])].reverse().map(row=>`<tr><td>${esc(row.day)}</td>${['visits','starts','completed','results','report_paid','monthly_paid','yearly_paid'].map(k=>`<td class="num">${fmt(row.metrics[k])}</td>`).join('')}</tr>`);
++ html+=card('Daily activity',daily.length?table(['Date','Visits','Starts','Completed','Results','Reports paid','Monthly paid','Annual paid'],daily,'wba-campaigns'):'<p class="empty-state">No activity recorded for the chosen dates.</p>');
++ return html;
++}
++if(typeof module!=='undefined'&&module.exports){module.exports={renderReport,esc,pct};return;}
++const $=id=>document.getElementById(id);
++const endpoint='/api/admin/wellbeing-profile.php';let seq=0,loaded=null;
++function siteDay(offset){const today=new Date().toLocaleDateString('en-CA',{timeZone:'Australia/Sydney'});const day=new Date(today+'T12:00:00Z');day.setUTCDate(day.getUTCDate()-offset);return day.toISOString().slice(0,10);}
++function setRange(days){$('endInput').value=siteDay(0);$('startInput').value=days==='all'?'2026-12-12':siteDay(Number(days)-1);document.querySelectorAll('#quickRange button').forEach(b=>b.classList.toggle('active',b.dataset.days===days));}
++function filters(){return {site:$('siteSelect').value,start:$('startInput').value,end:$('endInput').value};}
++function url(f,action){return endpoint+'?'+new URLSearchParams({...f,action});}
++async function run(){
++ const f=filters(),id=++seq;$('reportError').textContent='';loaded=null;$('exportBtn').setAttribute('aria-disabled','true');$('exportBtn').href='#';
++ if(!f.start||!f.end||f.start>f.end){$('reportError').textContent='Choose a start date before or equal to the end date.';return;}
++ $('results').innerHTML='<p class="empty-state">Loading report…</p>';$('runBtn').disabled=true;
++ try{const r=await fetch(url(f,'summary'),{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(id!==seq)return;
++ if(!r.ok)throw new Error(d.message||'Could not load the report.');$('results').innerHTML=renderReport(d);if(d.installed){loaded=f;$('exportBtn').href=url(f,'export');$('exportBtn').setAttribute('aria-disabled','false');}}
++ catch(e){if(id===seq){$('reportError').textContent=e.message||'Could not load report.';$('results').innerHTML='';}}
++ finally{if(id===seq)$('runBtn').disabled=false;}
++}
++$('quickRange').addEventListener('click',e=>{const b=e.target.closest('button[data-days]');if(b){setRange(b.dataset.days);run();}});
++$('runBtn').addEventListener('click',run);
++$('exportBtn').addEventListener('click',e=>{if(!loaded||JSON.stringify(filters())!==JSON.stringify(loaded)){e.preventDefault();$('reportError').textContent='Run the current date and site filters before exporting.';}});
++$('logoutBtn').addEventListener('click',()=>fetch('/api/admin/auth.php?action=logout',{method:'POST',credentials:'same-origin'}).finally(()=>location.href='/admin/login.html'));
++(async()=>{const auth=await global.AdminAuthGuard.getState();if(!auth.authenticated)return;if(auth.admin)$('adminWhoami').textContent=auth.admin.full_name||auth.admin.email;$('siteSelect').value=['www.toolsforthetoughdays.com.au','toolsforthetoughdays.com.au'].includes(location.hostname)?'live':'test';setRange('all');run();})();
++})(typeof window!=='undefined'?window:globalThis);
+--- /dev/null
++++ b/api/wellbeing-analytics.php
+@@ -0,0 +1,29 @@
++<?php
++/** Anonymous first-party aggregation endpoint. Never creates an account/session. */
++declare(strict_types=1);
++require_once __DIR__ . '/../lib/auth.php';
++require_once __DIR__ . '/../lib/wellbeing_analytics.php';
++if (file_exists(__DIR__ . '/../config.php')) require_once __DIR__ . '/../config.php';
++header('Cache-Control: no-store');
++if (($_SERVER['REQUEST_METHOD'] ?? '')!=='POST') { header('Allow: POST'); json_error(405,'METHOD','POST required.'); }
++if (!str_starts_with(strtolower((string)($_SERVER['CONTENT_TYPE'] ?? '')),'application/json') || !in_array($_SERVER['HTTP_SEC_FETCH_SITE'] ?? 'same-origin',['same-origin','none'],true)) json_error(403,'ORIGIN','Same-origin JSON required.');
++$siteUrl=defined('SITE_URL') ? SITE_URL : (getenv('SITE_URL') ?: '');
++$origin=(string)($_SERVER['HTTP_ORIGIN'] ?? '');
++if ($origin!=='' && $siteUrl!=='' && strtolower((string)parse_url($origin,PHP_URL_HOST))!==strtolower((string)parse_url($siteUrl,PHP_URL_HOST))) json_error(403,'ORIGIN','Same-origin request required.');
++$raw=file_get_contents('php://input',false,null,0,16001);
++if ($raw===false || strlen($raw)>16000) json_error(413,'TOO_LARGE','Invalid request size.');
++$body=json_decode($raw,true);
++if (!is_array($body) || !is_string($body['token'] ?? null) || !preg_match('/\A[0-9a-f]{32}\z/D',$body['token'])) json_error(400,'INVALID_REQUEST','Invalid request.');
++try {
++    if (($body['kind'] ?? '')==='event') {
++        if (!is_string($body['metric'] ?? null) || array_diff(array_keys($body),['kind','metric','token','campaign'])) throw new InvalidArgumentException('Invalid event.');
++        wba_record_event($body['token'],$body['metric'],wba_campaign($body['campaign'] ?? []));
++    } else {
++        if (array_diff(array_keys($body),['kind','token','version','consent','answers'])) throw new InvalidArgumentException('Invalid aggregate batch.');
++        wba_record_answers($body['token'],wba_validate_answers($body));
++    }
++    // Occasional expiry cleanup. Receipts have no event detail; never delete payment hashes.
++    if (random_int(1,100)===1) db()->exec('DELETE FROM wellbeing_analytics_receipts WHERE expires_on < CURRENT_DATE() LIMIT 1000');
++    json_ok(['ok'=>true]);
++} catch (InvalidArgumentException $e) { json_error(422,'INVALID_DATA',$e->getMessage()); }
++catch (Throwable $e) { error_log('wellbeing analytics: counter unavailable'); json_error(503,'UNAVAILABLE','Statistics unavailable.'); }
+--- /dev/null
++++ b/api/admin/wellbeing-profile.php
+@@ -0,0 +1,70 @@
++<?php
++/** Authenticated report of independent first-party counts; same date/site conventions as Energy Tank. */
++declare(strict_types=1);
++require_once __DIR__ . '/../../lib/admin_auth.php';
++require_once __DIR__ . '/../../lib/wellbeing_analytics.php';
++header('Cache-Control: no-store');
++$admin=require_admin_auth();
++if (($_SERVER['REQUEST_METHOD'] ?? '')!=='GET') json_error(405,'METHOD','GET required.');
++$action=$_GET['action'] ?? 'summary';$site=$_GET['site'] ?? 'live';$start=$_GET['start'] ?? '';$end=$_GET['end'] ?? '';
++function wba_date_valid($v):bool {
++    if(!is_string($v)||!preg_match('/\A\d{4}-\d{2}-\d{2}\z/D',$v))return false;
++    [$y,$m,$d]=array_map('intval',explode('-',$v));return checkdate($m,$d,$y);
++}
++if(!in_array($action,['summary','export'],true)||!in_array($site,['live','test','all'],true)||!wba_date_valid($start)||!wba_date_valid($end)||$start>$end) json_error(422,'FILTER','Choose a valid site, start and end date.');
++$period=['site'=>$site,'start'=>$start,'end'=>$end,'timezone'=>WBA_TZ];
++$report=['period'=>$period,'metrics'=>array_fill_keys(array_keys(WBA_METRICS+WBA_PAYMENTS),0),'labels'=>WBA_METRICS+WBA_PAYMENTS,'campaigns'=>[],'daily'=>[],'answer_groups'=>[],'opt_in_submissions'=>0,'questions'=>wba_registry(),'min_respondents'=>WBA_MIN_RESPONDENTS,'min_cell'=>WBA_MIN_CELL,'current_month'=>wba_now()->format('Y-m-01'),'installed'=>true];
++try {
++    $where='day BETWEEN ? AND ?';$args=[$start,$end];
++    if($site!=='all'){ $where.=' AND site=?';$args[]=$site; }
++    $stm=db()->prepare('SELECT day,metric,SUM(total) AS total FROM wellbeing_usage_counts WHERE '.$where.' GROUP BY day,metric ORDER BY day,metric');
++    $stm->execute($args);$daily=[];
++    foreach($stm as $r){$m=$r['metric'];if(!isset($report['metrics'][$m]))continue;$n=(int)$r['total'];$report['metrics'][$m]+=$n;$daily[$r['day']][$m]=$n;}
++    foreach($daily as $day=>$metrics)$report['daily'][]=['day'=>$day,'metrics'=>$metrics];
++    // Campaign attribution is only non-sensitive page/step events, never health choices or payment IDs.
++    $stm=db()->prepare('SELECT source,medium,campaign,content,metric,SUM(total) AS total FROM wellbeing_usage_counts WHERE '.$where.' GROUP BY source,medium,campaign,content,metric ORDER BY source,medium,campaign,content,metric');
++    $stm->execute($args);$campaigns=[];
++    foreach($stm as $row){
++        $m=$row['metric'];if(!isset(WBA_METRICS[$m]))continue;
++        $key=json_encode([$row['source'],$row['medium'],$row['campaign'],$row['content']]);
++        if(!isset($campaigns[$key]))$campaigns[$key]=['source'=>$row['source'],'medium'=>$row['medium'],'campaign'=>$row['campaign'],'content'=>$row['content'],'metrics'=>[]];
++        $campaigns[$key]['metrics'][$m]=(int)$row['total'];
++    }
++    $report['campaigns']=array_values($campaigns);
++    usort($report['campaigns'],fn($a,$b)=>($b['metrics']['visits']??0)<=>($a['metrics']['visits']??0));
++    // Fixed, closed calendar months touching the chosen range. Never combine live and test or allow arbitrary date slicing of health data.
++    $from=substr($start,0,7).'-01';$last=substr($end,0,7).'-01';
++    $where='month_start BETWEEN ? AND ? AND month_start < ? AND version=?';$args=[$from,$last,$report['current_month'],WBA_VERSION];
++    if($site!=='all'){ $where.=' AND site=?';$args[]=$site; }
++    $optWhere='month_start BETWEEN ? AND ? AND version=? AND question=? AND choice=?';$optArgs=[$from,$last,WBA_VERSION,'__meta','__n'];
++    if($site!=='all'){ $optWhere.=' AND site=?';$optArgs[]=$site; }
++    $opt=db()->prepare('SELECT COALESCE(SUM(total),0) FROM wellbeing_answer_counts WHERE '.$optWhere);$opt->execute($optArgs);$report['opt_in_submissions']=(int)$opt->fetchColumn();
++    $stm=db()->prepare('SELECT month_start,site,question,choice,total FROM wellbeing_answer_counts WHERE '.$where.' ORDER BY month_start DESC,site,question,choice');
++    $stm->execute($args);$groups=[];
++    foreach($stm as $row){
++        $key=$row['month_start'].'|'.$row['site'];$groups[$key]['month']=$row['month_start'];$groups[$key]['site']=$row['site'];$groups[$key]['counts'][$row['question']][$row['choice']]=(int)$row['total'];
++    }
++    foreach($groups as $group){
++        $released=[];
++        foreach($report['questions'] as $qid=>$item){$g=wba_release_group($group['counts'][$qid]??[],$item['options'],$item['multi']);if($g!==null)$released[$qid]=$g;}
++        if($released)$report['answer_groups'][]=['month'=>$group['month'],'site'=>$group['site'],'questions'=>$released];
++    }
++} catch(PDOException $e){
++    if($e->getCode()==='42S02'){$report['installed']=false;$report['opt_in_submissions']=0;$report['answer_groups']=[];$report['campaigns']=[];$report['daily']=[];$report['metrics']=array_fill_keys(array_keys(WBA_METRICS+WBA_PAYMENTS),0);}
++    else{error_log('admin wellbeing analytics: database unavailable');json_error(500,'SERVER_ERROR','Could not load Wellbeing Profile statistics.');}
++} catch(Throwable $e){error_log('admin wellbeing analytics: report unavailable');json_error(500,'SERVER_ERROR','Could not load Wellbeing Profile statistics.');}
++if($action==='summary')json_ok($report);
++// One CSV uses the identical suppressed dataset as the page. Formula-injection protection for labels.
++audit('wellbeing_analytics_export',null,$period,(int)$admin['id']);
++header('Content-Type: text/csv; charset=utf-8');
++header('Content-Disposition: attachment; filename="wellbeing-profile-'.$site.'-'.$start.'-to-'.$end.'.csv"');
++$out=fopen('php://output','w');
++fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM for Excel; same as Energy Tank export
++function wba_csv($out,array $row):void {fputcsv($out,array_map(fn($v)=>is_string($v)&&preg_match('/\A[=+\-@\t\r\n]/',$v)?"'".$v:$v,$row),',','"','');}
++wba_csv($out,['section','period','site','question_or_metric','choice','source','medium','campaign','content','count','respondents']);
++wba_csv($out,['aggregate volume',substr($start,0,7).' to '.substr($end,0,7),$site,'Opt-in questionnaire submissions (whole months)','','','','','',$report['opt_in_submissions'],'']);
++foreach($report['metrics'] as $m=>$n)wba_csv($out,['usage',$start.' to '.$end,$site,$report['labels'][$m],'','','','','',$n,'']);
++foreach($report['daily'] as $row)foreach($row['metrics'] as $m=>$n)wba_csv($out,['daily',$row['day'],$site,$report['labels'][$m],'','','','','',$n,'']);
++foreach($report['campaigns'] as $row)foreach($row['metrics'] as $m=>$n)wba_csv($out,['campaign',$start.' to '.$end,$site,$report['labels'][$m],'',$row['source'],$row['medium'],$row['campaign'],$row['content'],$n,'']);
++foreach($report['answer_groups'] as $group)foreach($group['questions'] as $qid=>$q)foreach($q['choices'] as $choice)wba_csv($out,['answers',$group['month'],$group['site'],$report['questions'][$qid]['label'],$choice['label'],'','','','',$choice['count']===null?'Suppressed':$choice['count'],$q['respondents']]);
++fclose($out);
+--- /dev/null
++++ b/lib/wellbeing_analytics.php
+@@ -0,0 +1,140 @@
++<?php
++/** First-party Wellbeing Profile reporting. Only independent additive counters. */
++declare(strict_types=1);
++require_once __DIR__ . '/db.php';
++
++const WBA_VERSION = 'wp-2026-12-12-v1';
++const WBA_TZ = 'Australia/Sydney'; // same report dates as Energy Tank
++const WBA_MIN_RESPONDENTS = 10;
++const WBA_MIN_CELL = 3;
++const WBA_METRICS = [
++    'visits' => 'First-arrival page loads', 'starts' => 'Questionnaires started',
++    'completed' => 'Questionnaires scored', 'results' => 'Free summaries displayed',
++    'section_1'=>'Reached section 1', 'section_2'=>'Reached section 2', 'section_3'=>'Reached section 3',
++    'section_4'=>'Reached section 4', 'section_5'=>'Reached section 5', 'section_6'=>'Reached section 6',
++    'intro_play' => 'Introduction video started', 'intro_end' => 'Introduction video ended',
++    'summary_play' => 'Welcome video started', 'summary_end' => 'Welcome video ended',
++    'driver_play' => 'Primary video started', 'driver_end' => 'Primary video ended',
++    'offer' => 'Full report offer viewed', 'checkout' => 'Report checkout initiated',
++    'resources' => 'Resource offer viewed', 'subscription_checkout' => 'Subscription checkout clicked',
++];
++const WBA_PAYMENTS = ['report_paid'=>'Paid full reports', 'monthly_paid'=>'Paid monthly library checkouts', 'yearly_paid'=>'Paid annual library checkouts'];
++function wba_now(): DateTimeImmutable { return new DateTimeImmutable('now', new DateTimeZone(WBA_TZ)); }
++function wba_site(): string {
++    $url = defined('SITE_URL') ? SITE_URL : (getenv('SITE_URL') ?: '');
++    return in_array(strtolower((string)parse_url($url, PHP_URL_HOST)), ['www.toolsforthetoughdays.com.au','toolsforthetoughdays.com.au'], true) ? 'live' : 'test';
++}
++function wba_registry(): array {
++    static $registry = null;
++    return $registry ??= json_decode((string)file_get_contents(__DIR__ . '/wellbeing_analytics_questions.json'), true, 512, JSON_THROW_ON_ERROR);
++}
++/** Strict, bounded campaign labels; no referrer URLs, email addresses or click IDs. */
++function wba_campaign($value): array {
++    $out = [];
++    foreach (['source'=>64,'medium'=>64,'campaign'=>96,'content'=>96] as $key=>$max) {
++        $v = is_array($value) && is_string($value[$key] ?? null) ? trim($value[$key]) : '';
++        $out[] = strlen($v) <= $max && preg_match('/\A[a-zA-Z0-9 _.-]+\z/D', $v) ? $v : '';
++    }
++    return $out;
++}
++/** Convert an explicitly consented, normalised batch into one independent marginal increment per choice. */
++function wba_validate_answers(array $body): array {
++    if (($body['consent'] ?? null) !== true || ($body['version'] ?? null) !== WBA_VERSION) throw new InvalidArgumentException('Consent and current version required.');
++    $answers = $body['answers'] ?? null;
++    if (!is_array($answers) || !$answers || count($answers) > 24) throw new InvalidArgumentException('Invalid aggregate batch.');
++    $registry = wba_registry();
++    $kind = $body['kind'] ?? '';
++    if (!in_array($kind, ['answers','primary','fit'], true)) throw new InvalidArgumentException('Invalid batch kind.');
++    if ($kind !== 'answers' && array_keys($answers) !== [$kind]) throw new InvalidArgumentException('Invalid result batch.');
++    $rows = [];
++    foreach ($answers as $question=>$values) {
++        $q = (string)$question;
++        if (!isset($registry[$q]) || ($kind==='answers' && in_array($q,['primary','fit'],true))) throw new InvalidArgumentException('Unknown question.');
++        $item = $registry[$q];
++        if (!is_array($values) || !array_is_list($values) || !$values || count($values)>count($item['options']) || (!$item['multi'] && count($values)!==1)) throw new InvalidArgumentException('Invalid choice count.');
++        foreach ($values as $v) if (!is_string($v) || !array_key_exists($v,$item['options'])) throw new InvalidArgumentException('Unknown choice.');
++        if (count(array_unique($values))!==count($values)) throw new InvalidArgumentException('Duplicate choice.');
++        if ($q==='1.3' && count($values)>2) throw new InvalidArgumentException('Too many goals.');
++        if ($q==='6.5' && in_array('6.5.o',$values,true) && count($values)>1) throw new InvalidArgumentException('Exclusive choice.');
++        if ($q==='6.3' && (count($values)!==2 || count(array_filter($values,fn($v)=>str_starts_with($v,'start_')))!==1 || count(array_filter($values,fn($v)=>str_starts_with($v,'end_')))!==1)) throw new InvalidArgumentException('Invalid quiet-hours bands.');
++        $rows[] = [$q,'__n'];
++        foreach ($values as $v) $rows[] = [$q,$v];
++    }
++    if ($kind==='answers') {
++        $required=['1.1','1.2','1.3','2.1','2.2','3.1','3.2','3.3','3.4','3.5','4.1','4.2','4.3','5.1','6.1','6.2','6.3','6.5'];
++        if (array_diff($required,array_keys($answers))) throw new InvalidArgumentException('Incomplete questionnaire.');
++        $needs15=isset($answers['1.4']);
++        $needs44=in_array('1.1.c',$answers['1.1'],true)||count(array_intersect(['4.1.h','4.1.i'],$answers['4.1']))>0||in_array('4.2.h',$answers['4.2'],true);
++        $helps=array_diff($answers['6.5'],['6.5.n','6.5.o']);$needs65b=count($helps)>=2;
++        if ($needs15!==isset($answers['1.5'])||$needs44!==isset($answers['4.4'])||$needs65b!==isset($answers['6.5b'])) throw new InvalidArgumentException('Conditional question mismatch.');
++        if ($needs65b&&!in_array($answers['6.5b'][0],$helps,true)) throw new InvalidArgumentException('Invalid helpful choice.');
++        $rows[]=['__meta','__n']; // count opt-in submissions, never identifiers or answer joins
++    }
++    return $rows;
++}
++/** Atomic receipt + increment. No per-participant data; receipt does not describe the request. */
++function wba_once(string $namespace, string $token, ?string $expiry, callable $write): bool {
++    $pdo = db();
++    $pdo->beginTransaction();
++    try {
++        $stmt = $pdo->prepare('INSERT IGNORE INTO wellbeing_analytics_receipts (digest,expires_on) VALUES (UNHEX(?),?)');
++        $stmt->execute([hash('sha256',$namespace . ':' . $token),$expiry]);
++        if ($stmt->rowCount()===0) { $pdo->commit(); return false; }
++        $write($pdo);
++        $pdo->commit();
++        return true;
++    } catch (Throwable $e) {
++        if ($pdo->inTransaction()) $pdo->rollBack();
++        throw $e;
++    }
++}
++function wba_usage(PDO $pdo,string $day,string $site,string $metric,array $campaign): void {
++    $pdo->prepare('INSERT INTO wellbeing_usage_counts (day,site,metric,source,medium,campaign,content,total) VALUES (?,?,?,?,?,?,?,1) ON DUPLICATE KEY UPDATE total=total+1')->execute([$day,$site,$metric,...$campaign]);
++}
++function wba_record_event(string $token,string $metric,array $campaign): void {
++    if (!isset(WBA_METRICS[$metric])) throw new InvalidArgumentException('Unknown journey event.');
++    $now=wba_now();
++    wba_once('usage',$token,$now->modify('+7 days')->format('Y-m-d'),fn($pdo)=>wba_usage($pdo,$now->format('Y-m-d'),wba_site(),$metric,$campaign));
++}
++function wba_record_answers(string $token,array $rows): void {
++    $now=wba_now();
++    wba_once('answers',$token,$now->modify('+7 days')->format('Y-m-d'),function(PDO $pdo) use ($now,$rows) {
++        $stmt=$pdo->prepare('INSERT INTO wellbeing_answer_counts (month_start,site,version,question,choice,total) VALUES (?,?,?,?,?,1) ON DUPLICATE KEY UPDATE total=total+1');
++        foreach ($rows as [$q,$v]) $stmt->execute([$now->format('Y-m-01'),wba_site(),WBA_VERSION,$q,$v]);
++    });
++}
++/** Called only from server-verified Stripe checkout confirmation, never a browser success URL. */
++function wba_verified_payment(object $session,string $metric): void {
++    $site=(string)($session->metadata['wp_analytics_site'] ?? '');
++    if (!isset(WBA_PAYMENTS[$metric]) || !in_array($site,['live','test'],true) || ($session->payment_status ?? '')!=='paid' || (int)($session->amount_total ?? 0)<=0) return;
++    if (($session->livemode ?? false)!==true) $site='test';
++    $id=(string)($session->id ?? '');
++    if (!preg_match('/\Acs_[A-Za-z0-9_]{10,200}\z/D',$id)) return;
++    try {
++        wba_once('payment',$id,null,fn($pdo)=>wba_usage($pdo,wba_now()->format('Y-m-d'),$site,$metric,['','','','']));
++    } catch (Throwable $e) {
++        // Analytics must never interfere with purchases or fulfilment. No request/Stripe data in logs.
++        error_log('wellbeing analytics: payment counter unavailable');
++    }
++}
++/** Release closed month/site/question groups only, with small-cell and complementary suppression. */
++function wba_release_group(array $counts,array $options,bool $multi): ?array {
++    $n=(int)($counts['__n'] ?? 0);
++    if ($n<WBA_MIN_RESPONDENTS) return null;
++    $cells=[]; $hidden=[];
++    foreach ($options as $key=>$label) {
++        $v=(int)($counts[$key] ?? 0);
++        if ($v>0 && $v<WBA_MIN_CELL) $hidden[]=(string)$key;
++        // A near-unanimous result reveals an individual's likely answer even in an anonymous group.
++        if ($v>0 && $n-$v<WBA_MIN_CELL) return null;
++        $cells[(string)$key]=['label'=>$label,'count'=>$v];
++    }
++    // A single-choice table's denominator would disclose a single hidden cell by subtraction.
++    if (!$multi && count($hidden)===1) {
++        $candidate=null;
++        foreach ($cells as $key=>$cell) if (!in_array((string)$key,$hidden,true) && $cell['count']>0 && ($candidate===null || $cell['count']<$cells[$candidate]['count'])) $candidate=$key;
++        if ($candidate!==null) $hidden[]=(string)$candidate;
++    }
++    foreach ($hidden as $key) $cells[$key]['count']=null;
++    return ['respondents'=>$n,'choices'=>$cells];
++}
+--- /dev/null
++++ b/lib/wellbeing_analytics_questions.json
+@@ -0,0 +1,327 @@
++{
++  "1.1": {
++    "label": "What’s been hardest lately?",
++    "multi": true,
++    "options": {
++      "1.1.a": "Feeling flat or low",
++      "1.1.b": "Worry or racing thoughts",
++      "1.1.c": "Feeling on edge or irritable",
++      "1.1.d": "Trouble sleeping",
++      "1.1.e": "Feeling disconnected from people",
++      "1.1.f": "No motivation or energy",
++      "1.1.g": "Feeling overwhelmed",
++      "1.1.h": "Being hard on yourself"
++    }
++  },
++  "1.2": {
++    "label": "How much is this getting in the way of your day-to-day right now?",
++    "multi": false,
++    "options": {
++      "0": "0 — Barely",
++      "1": "1",
++      "2": "2",
++      "3": "3",
++      "4": "4",
++      "5": "5",
++      "6": "6",
++      "7": "7",
++      "8": "8",
++      "9": "9",
++      "10": "10 — A lot"
++    }
++  },
++  "1.3": {
++    "label": "What would you most like this journey to help you work towards?",
++    "multi": true,
++    "options": {
++      "1.3.b": "Understand my feelings, needs and patterns better.",
++      "1.3.a": "Find practical ways to manage stress and difficult moments.",
++      "1.3.c": "Pause and respond with more choice when things get tough.",
++      "1.3.f": "Make time for my wellbeing and build practices that fit my life.",
++      "1.3.d": "Recognise my limits and feel more comfortable asking for support or setting boundaries.",
++      "1.3.e": "Reconnect with what matters to me and what helps me feel like myself."
++    }
++  },
++  "1.4": {
++    "label": "Is any of this connected to a particular part of your life?",
++    "multi": true,
++    "options": {
++      "1.4.a": "Work or study, like pressure, conflict or losing a job",
++      "1.4.b": "Money, like bills, debt or a big money setback",
++      "1.4.c": "Relationships or family, like conflict, a break-up or separation",
++      "1.4.d": "Health, like an illness or diagnosis, for me or someone close",
++      "1.4.e": "Loss or grief, like someone close to me dying",
++      "1.4.f": "Loneliness or feeling cut off from people",
++      "1.4.g": "Becoming a parent, or caring for someone who’s unwell",
++      "1.4.h": "Moving house or city, or another big change",
++      "1.4.i": "An accident or a frightening event",
++      "1.4.j": "Alcohol or other substances",
++      "1.4.k": "Feeling unsafe at home or in a relationship"
++    }
++  },
++  "1.5": {
++    "label": "Did any of this start or happen in the last six months?",
++    "multi": false,
++    "options": {
++      "1.5.a": "Yes",
++      "1.5.b": "No"
++    }
++  },
++  "2.1": {
++    "label": "What would you most like to be different a month from now?",
++    "multi": true,
++    "options": {
++      "2.1.a": "Sleeping better",
++      "2.1.b": "Feeling calmer day to day",
++      "2.1.c": "Being less hard on myself",
++      "2.1.d": "Coping better when things spike",
++      "2.1.e": "Feeling more connected",
++      "2.1.f": "Having a routine that sticks",
++      "2.1.g": "Understanding my patterns"
++    }
++  },
++  "2.2": {
++    "label": "Most days, how much time could you realistically set aside to work on yourself?",
++    "multi": false,
++    "options": {
++      "2.2.a": "2 minutes",
++      "2.2.b": "5 minutes",
++      "2.2.c": "10 minutes",
++      "2.2.d": "15 minutes or more"
++    }
++  },
++  "3.1": {
++    "label": "Deep down I worry people will let me down or leave, or that there’s something wrong with me.",
++    "multi": false,
++    "options": {
++      "3.1.0": "Not like me",
++      "3.1.1": "A little like me",
++      "3.1.2": "Somewhat like me",
++      "3.1.3": "Quite like me",
++      "3.1.4": "Very like me"
++    }
++  },
++  "3.2": {
++    "label": "I often doubt I can handle things on my own, or feel like I’ll end up failing.",
++    "multi": false,
++    "options": {
++      "3.2.0": "Not like me",
++      "3.2.1": "A little like me",
++      "3.2.2": "Somewhat like me",
++      "3.2.3": "Quite like me",
++      "3.2.4": "Very like me"
++    }
++  },
++  "3.3": {
++    "label": "When I don’t feel like doing something, I find it really hard to make myself do it anyway.",
++    "multi": false,
++    "options": {
++      "3.3.0": "Not like me",
++      "3.3.1": "A little like me",
++      "3.3.2": "Somewhat like me",
++      "3.3.3": "Quite like me",
++      "3.3.4": "Very like me"
++    }
++  },
++  "3.4": {
++    "label": "I put everyone else’s needs ahead of my own, even when it wears me down.",
++    "multi": false,
++    "options": {
++      "3.4.0": "Not like me",
++      "3.4.1": "A little like me",
++      "3.4.2": "Somewhat like me",
++      "3.4.3": "Quite like me",
++      "3.4.4": "Very like me"
++    }
++  },
++  "3.5": {
++    "label": "I hold myself to very high standards, and I find it hard to switch off or relax.",
++    "multi": false,
++    "options": {
++      "3.5.0": "Not like me",
++      "3.5.1": "A little like me",
++      "3.5.2": "Somewhat like me",
++      "3.5.3": "Quite like me",
++      "3.5.4": "Very like me"
++    }
++  },
++  "4.1": {
++    "label": "When things get tough, what do you tend to do?",
++    "multi": true,
++    "options": {
++      "4.1.a": "Push through and keep busy",
++      "4.1.b": "Withdraw and go quiet",
++      "4.1.c": "Distract yourself",
++      "4.1.d": "Get hard on yourself",
++      "4.1.e": "Reach out to someone",
++      "4.1.f": "Try to numb it out",
++      "4.1.g": "Overthink and analyse",
++      "4.1.h": "Get short or snappy with people",
++      "4.1.i": "Act first, think later",
++      "4.1.j": "Slow down and work out what I need",
++      "4.1.k": "Look for comfort or reassurance",
++      "4.1.l": "Put pressure on myself to get everything right, even when things are difficult"
++    }
++  },
++  "4.2": {
++    "label": "And when it gets really hard, or you’re running on empty, what happens then?",
++    "multi": false,
++    "options": {
++      "4.2.a": "Push through and keep busy",
++      "4.2.b": "Withdraw and go quiet",
++      "4.2.c": "Distract yourself",
++      "4.2.d": "Get hard on yourself",
++      "4.2.e": "Reach out to someone",
++      "4.2.f": "Try to numb it out",
++      "4.2.g": "Overthink and analyse",
++      "4.2.h": "Get short or snappy with people",
++      "4.2.i": "Act first, think later",
++      "4.2.j": "Slow down and work out what I need",
++      "4.2.k": "Look for comfort or reassurance",
++      "4.2.l": "Put pressure on myself to get everything right, even when things are difficult"
++    }
++  },
++  "4.3": {
++    "label": "And how’s that working for you?",
++    "multi": false,
++    "options": {
++      "0": "0 — It helps",
++      "1": "1",
++      "2": "2",
++      "3": "3",
++      "4": "4 — It makes things worse"
++    }
++  },
++  "4.4": {
++    "label": "When frustration gets the better of you, which is closest?",
++    "multi": false,
++    "options": {
++      "4.4.a": "It bursts out before I can stop it",
++      "4.4.b": "It builds up for a while, then I snap",
++      "4.4.c": "I’m standing my ground or protecting something that matters",
++      "4.4.d": "A bit of all of these",
++      "4.4.e": "I get irritable, but it doesn’t usually spill over"
++    }
++  },
++  "5.1": {
++    "label": "When you’re struggling, what helps most from other people?",
++    "multi": true,
++    "options": {
++      "5.1.a": "Having someone just listen",
++      "5.1.b": "Being given practical steps",
++      "5.1.c": "Being left to work it out alone",
++      "5.1.d": "Gentle encouragement",
++      "5.1.e": "Being checked in on",
++      "5.1.f": "Honest, direct feedback",
++      "5.1.g": "Not being a burden to anyone",
++      "5.1.h": "I don’t have anyone I can turn to right now"
++    }
++  },
++  "6.1": {
++    "label": "What kind of things are you most likely to actually use?",
++    "multi": true,
++    "options": {
++      "6.1.a": "Short audio or guided exercises",
++      "6.1.b": "Reading something quick",
++      "6.1.c": "Practical tasks to try",
++      "6.1.d": "Videos",
++      "6.1.e": "Reminders or prompts through the day",
++      "6.1.f": "Tracking how you’re going"
++    }
++  },
++  "6.2": {
++    "label": "When are you most likely to use something like this?",
++    "multi": false,
++    "options": {
++      "6.2.a": "First thing in the morning",
++      "6.2.b": "During the workday",
++      "6.2.c": "Evening",
++      "6.2.d": "Late at night",
++      "6.2.e": "Whenever it hits"
++    }
++  },
++  "6.3": {
++    "label": "Any times you don’t want to hear from us? (broad time blocks only)",
++    "multi": true,
++    "options": {
++      "start_night": "Start: overnight (12am–5am)",
++      "start_morning": "Start: morning (6am–11am)",
++      "start_day": "Start: afternoon (12pm–5pm)",
++      "start_evening": "Start: evening (6pm–11pm)",
++      "end_night": "End: overnight (12am–5am)",
++      "end_morning": "End: morning (6am–11am)",
++      "end_day": "End: afternoon (12pm–5pm)",
++      "end_evening": "End: evening (6pm–11pm)"
++    }
++  },
++  "6.3a": {
++    "label": "If you choose a resource subscription, what time would suit a general wellbeing notification? (no exact times or time zones)",
++    "multi": false,
++    "options": {
++      "time": "Choose a time",
++      "later": "Decide later"
++    }
++  },
++  "6.5": {
++    "label": "When life gets difficult, which of these things already help you, even a little?",
++    "multi": true,
++    "options": {
++      "6.5.a": "Time alone",
++      "6.5.b": "A trusted person",
++      "6.5.c": "Movement",
++      "6.5.d": "Getting outdoors",
++      "6.5.e": "Listening to music",
++      "6.5.f": "Writing",
++      "6.5.g": "Quiet",
++      "6.5.h": "Something creative",
++      "6.5.i": "Time with an animal",
++      "6.5.j": "Something practical",
++      "6.5.k": "Humour",
++      "6.5.l": "Rest",
++      "6.5.m": "Family",
++      "6.5.n": "Something else",
++      "6.5.o": "I’m not sure yet"
++    }
++  },
++  "6.5b": {
++    "label": "Which one helps most?",
++    "multi": false,
++    "options": {
++      "6.5.a": "Time alone",
++      "6.5.b": "A trusted person",
++      "6.5.c": "Movement",
++      "6.5.d": "Getting outdoors",
++      "6.5.e": "Listening to music",
++      "6.5.f": "Writing",
++      "6.5.g": "Quiet",
++      "6.5.h": "Something creative",
++      "6.5.i": "Time with an animal",
++      "6.5.j": "Something practical",
++      "6.5.k": "Humour",
++      "6.5.l": "Rest",
++      "6.5.m": "Family"
++    }
++  },
++  "primary": {
++    "label": "Primary description shown",
++    "multi": false,
++    "options": {
++      "TH": "Teenager: Hurting",
++      "TF": "Teenager: Fired Up",
++      "BS": "Bodyguard: Shutting Down",
++      "BP": "Bodyguard: Pushing Through",
++      "AS": "Adult: Stretched",
++      "AD": "Adult: Steady",
++      "none": "No confirmed description"
++    }
++  },
++  "fit": {
++    "label": "First response to “Does this sound like you?”",
++    "multi": false,
++    "options": {
++      "fits": "This fits",
++      "disagrees": "Doesn’t fit",
++      "unconfirmed": "Unconfirmed"
++    }
++  }
++}
+--- /dev/null
++++ b/scripts/wellbeing-analytics.js
+@@ -0,0 +1,62 @@
++/* First-party counters. No persistent identifiers, no account cookies, no health data in campaign events. */
++(function (global) {
++  'use strict';
++  const VERSION='wp-2026-12-12-v1';
++  function normalise(questions,answers) {
++    const batch={};
++    const bands=['night','morning','day','evening'];
++    for (const item of questions) {
++      const id=item.id, value=answers[id];
++      if (value===undefined || value===null || value==='') continue;
++      if (item.type==='quiet_hours') {
++        if (Array.isArray(value) && value.length===2 && value.every(v=>/^([0-9]|1[0-9]|2[0-3])$/.test(String(v)))) {
++          batch[id]=['start_'+bands[Math.floor(Number(value[0])/6)],'end_'+bands[Math.floor(Number(value[1])/6)]];
++        }
++      } else if(item.type==='reminder_time') {
++        if(value && ['time','later'].includes(value.mode)) batch[id]=[value.mode];
++      } else if(item.type==='slider') {
++        if(Number.isInteger(value)&&value>=item.min&&value<=item.max) batch[id]=[String(value)];
++      } else {
++        let options=item.options;
++        if(id==='6.5b') options=(questions.find(x=>x.id==='6.5')?.options||[]).filter(o=>!['6.5.n','6.5.o'].includes(o.id)&&Array.isArray(answers['6.5'])&&answers['6.5'].includes(o.id));
++        if(!Array.isArray(options))continue;
++        const allowed=new Set(options.map(x=>x.id));
++        const selected=[...new Set((Array.isArray(value)?value:[value]).filter(v=>typeof v==='string'&&allowed.has(v)))];
++        if(selected.length)batch[id]=selected;
++      }
++    }
++    return batch;
++  }
++  function campaignFrom(search) {
++    const p=new URLSearchParams(search), result={};
++    for(const [key,max] of Object.entries({source:64,medium:64,campaign:96,content:96})){
++      const v=(p.get('utm_'+key)||'').trim();
++      if(v.length<=max&&/^[a-zA-Z0-9 _.-]+$/.test(v))result[key]=v;
++    }
++    return result;
++  }
++  function makeClient(options={}){
++    const campaign=campaignFrom(options.search||''), sent=new Set();
++    const fetcher=options.fetcher||global.fetch.bind(global);
++    const crypto=options.crypto||global.crypto;
++    function send(key,body){
++      if(sent.has(key)||!crypto||!crypto.getRandomValues)return false;
++      const r=new Uint8Array(16);crypto.getRandomValues(r);
++      const token=Array.from(r,v=>v.toString(16).padStart(2,'0')).join('');
++      const payload=JSON.stringify({...body,token});
++      sent.add(key);
++      // Best effort, retry identical receipt once on a transient failure. Never delay the user's journey.
++      function request(){return fetcher('/api/wellbeing-analytics.php',{method:'POST',credentials:'omit',cache:'no-store',keepalive:true,referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:payload});}
++      Promise.resolve().then(request).then(r=>{if(!r.ok&&r.status>=500)return request();}).catch(()=>Promise.resolve().then(request).catch(()=>{}));
++      return true;
++    }
++    return {
++      event(metric,withCampaign=true){return send('event:'+metric,{kind:'event',metric,campaign:withCampaign?campaign:{}});},
++      answers(consent,questions,answers){if(consent!==true)return false;const selected=normalise(questions,answers);if(!Object.keys(selected).length)return false;return send('answers',{kind:'answers',version:VERSION,consent:true,answers:selected});},
++      result(consent,kind,value){if(consent!==true||!['primary','fit'].includes(kind))return false;return send(kind,{kind,version:VERSION,consent:true,answers:{[kind]:[value]}});}
++    };
++  }
++  const api={normalise,campaignFrom,makeClient};
++  if(typeof module!=='undefined'&&module.exports)module.exports=api;
++  else global.WellbeingAnalytics=api;
++})(typeof window!=='undefined'?window:globalThis);
+--- /dev/null
++++ b/sql/2026-12-12-add-wellbeing-analytics.sql
+@@ -0,0 +1,32 @@
++-- Apply to the sandbox database first. Additive only; no existing table is changed.
++CREATE TABLE IF NOT EXISTS wellbeing_usage_counts (
++    day DATE NOT NULL,
++    site ENUM('live','test') NOT NULL,
++    metric VARCHAR(64) NOT NULL,
++    source VARCHAR(64) NOT NULL DEFAULT '',
++    medium VARCHAR(64) NOT NULL DEFAULT '',
++    campaign VARCHAR(96) NOT NULL DEFAULT '',
++    content VARCHAR(96) NOT NULL DEFAULT '',
++    total BIGINT UNSIGNED NOT NULL DEFAULT 0,
++    PRIMARY KEY (day,site,metric,source,medium,campaign,content)
++) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
++
++-- Independent monthly marginal counts; never one row per participant.
++-- No links to usage, account, Stripe, campaign, device, exact time or other answers.
++CREATE TABLE IF NOT EXISTS wellbeing_answer_counts (
++    month_start DATE NOT NULL,
++    site ENUM('live','test') NOT NULL,
++    version VARCHAR(40) NOT NULL,
++    question VARCHAR(16) NOT NULL,
++    choice VARCHAR(32) NOT NULL,
++    total BIGINT UNSIGNED NOT NULL DEFAULT 0,
++    PRIMARY KEY (month_start,site,version,question,choice)
++) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
++
++-- Random per-request replay protection; no event/category/answer or participant reference.
++-- Payment hashes are permanent for idempotency; client random hashes expire after 7 days.
++CREATE TABLE IF NOT EXISTS wellbeing_analytics_receipts (
++    digest BINARY(32) NOT NULL,
++    expires_on DATE NULL,
++    PRIMARY KEY (digest), KEY idx_wba_expiry (expires_on)
++) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+--- a/wellbeing-profile.html
++++ b/wellbeing-profile.html
+@@ -284,6 +284,12 @@
+     <p>The Wellbeing Profile is for adults 18 and over who live in Australia.</p>
+     <p>This questionnaire is for people who are safe right now. If you’re having thoughts of ending your life or harming yourself, please <a href="/crisis-support.html" data-entry-unsafe>get support immediately</a>.</p>
+     <label class="ws-answer cursor-interaction"><input type="checkbox" id="ws-entry-adult"><span>I’m 18 or over and happy to take part</span></label>
++    <div class="ws-note" data-clarity-mask="true" style="margin-top:12px">
++     <h3>Optional: help us improve our tools</h3>
++     <p>With your permission, we would like to include your selected answers and wellbeing results in combined, anonymous statistics. This helps us understand what people need and develop more useful tools and resources. We do not retain your individual answers for this statistical reporting or connect them to your name, email address or advertising identifiers. Choosing not to participate will not affect your free Wellbeing Profile or results.</p>
++     <label class="ws-answer cursor-interaction"><input type="checkbox" id="ws-aggregate-consent"><span>I agree to contribute my answers to anonymous, aggregate statistics.</span></label>
++     <p class="ws-small">You can change your mind before completing the questionnaire. Once combined into anonymous counts we cannot identify or remove your contribution. <a href="/privacy-policy.html#s4">Read our privacy policy</a>.</p>
++    </div>
+     <p class="ws-small ws-status" id="ws-entry-status" role="alert"></p>
+    </div>
+    <div class="ws-actions"><button type="button" class="ws-primary cursor-interaction" data-go="questionnaire">Start the questionnaire</button></div>
+@@ -296,7 +302,7 @@
+  </section>
+  <section class="ws-stage" id="ws-questionnaire" data-clarity-mask="true" role="tabpanel" hidden="">
+   <div class="ws-prose">
+-   <p class="ws-example">Your answers are used to create your free summary and are not saved. If you choose to buy your full report, the answers it needs are saved to your account so your report can be created and kept.</p>
++   <p class="ws-example">Your answers are used to create your free summary. Individual answers are not saved for the free summary. If you opt in, selected answers contribute to anonymous, combined statistics. If you choose to start buying your full report, the answers it needs are saved securely to create and keep it; unpaid report drafts are eligible for removal after 30 days and deleted during routine clean-up.</p>
+    <div class="ws-kicker">During the questionnaire</div>
+    <div class="ws-question-progress"><span id="ws-question-step">Question 1 of 20</span><span id="ws-question-group">What is going on</span></div>
+    <progress id="ws-question-progress" value="5" max="100" aria-label="Questionnaire progress"></progress>
+@@ -309,10 +315,10 @@
+  </section>
+  <section class="ws-stage" id="ws-summary" data-clarity-mask="true" role="tabpanel" hidden="">
+   <div class="ws-prose">
+-<!-- Live result states. Answers are scored by /api/wellbeing-score.php and not saved; only a full-report purchase saves them (api/wellbeing-report.php). -->
++<!-- Live result states. Free scoring remains transient. Optional aggregate counters are separate from report purchase storage. -->
+ <div id="ws-summary-gate">
+  <div class="ws-kicker">Your free summary</div><h1>Complete the questionnaire first</h1>
+- <p>Your summary is created from your answers. They are not saved unless you choose to buy your full report.</p>
++ <p>Your summary is created from your answers. Individual answers are not saved for the free summary; opted-in answers contribute only to combined statistics. If you start buying the full report, the answers it needs are saved to your account.</p>
+  <div class="ws-actions"><button type="button" class="ws-primary cursor-interaction" data-go="questionnaire">Start the questionnaire</button></div>
+ </div>
+ <div id="ws-safety-check" hidden="">
+@@ -382,20 +388,27 @@
+   </div>
+  </section>
+ <section class="ws-stage" id="ws-resources" role="tabpanel" hidden><div class="ws-prose"><div class="ws-kicker">Your wellbeing resources</div><h1>Support that fits your everyday life</h1><p id="launch-resource-intro"></p><p>Tools for the Tough Days gives you access to our resource library, with practical ideas and activities to explore at your own pace.</p><h2>Choose your subscription</h2><div class="launch-plans"><section class="launch-plan"><h3>Monthly</h3><div class="launch-price">$9.95 <span>per month</span></div><p>Renews automatically each month until cancelled.</p><div class="ws-actions"><button type="button" class="ws-primary cursor-interaction" data-launch="monthly">Choose monthly</button></div></section><section class="launch-plan"><h3>Annual</h3><div class="launch-price">$99 <span>per year</span></div><p>Renews automatically each year until cancelled.</p><div class="ws-actions"><button type="button" class="ws-primary cursor-interaction" data-launch="annual">Choose annual</button></div></section></div><p>Both options include the same access to all platform resources. The personalised report is purchased separately.</p><p>Cancel before your next renewal to stop future charges. Your subscription access continues until the end of your paid period.</p><p class="ws-small">You’ll sign in or create an account before paying. Payment is handled securely by Stripe.</p><div class="ws-actions"><button type="button" class="ws-primary cursor-interaction" data-launch="skip-resources">Not now</button></div></div></section><section class="ws-stage" id="ws-interest" data-clarity-mask="true" role="tabpanel" hidden><div class="ws-prose"><p class="ws-note" id="launch-interest-status" role="status" hidden></p><div class="ws-kicker">A future option</div><h1>Would you be interested in a personalised 90-day wellbeing journey?</h1><p>We’re preparing a guided journey based on your Wellbeing Profile, exploring your primary driver and, where your answers identify one, a distinct secondary driver.</p><p>The journey will offer brief daily insights and manageable actions to help you explore your patterns in everyday life.</p><div class="launch-note"><p>The planned subscription is <strong>$29.95 per month</strong>, including the journey and access to our wellbeing resource library. It would replace the resource-only subscription if you choose to join.</p><p><strong>The journey is not available yet.</strong> We’d like to understand whether it interests you.</p><p>Indicating interest does not start a subscription, change an existing plan or take any payment.</p></div><div class="ws-actions"><button type="button" class="ws-primary cursor-interaction" data-interest="yes">Yes, I’m interested</button><button type="button" class="cursor-interaction" data-interest="maybe">Maybe</button><button type="button" class="cursor-interaction" data-interest="no">Not at the moment</button></div></div></section><section class="ws-stage" id="ws-followup" data-clarity-mask="true" role="tabpanel" hidden><div class="ws-prose"><div class="ws-kicker">Your choice</div><h1>Would you like us to email you in a month?</h1><p>If now isn’t the right time, we can check back with you in a month about the personalised 90-day wellbeing journey.</p><div class="ws-actions"><button type="button" class="ws-primary cursor-interaction" data-followup="yes">Yes please</button><button type="button" class="cursor-interaction" data-followup="no">No thanks</button></div><p class="ws-small ws-status" id="launch-followup-status" role="status" aria-live="polite"></p></div></section><section class="ws-stage" id="ws-closing" data-clarity-mask="true" role="tabpanel" hidden><div class="ws-prose"><div class="ws-kicker">Whenever you’re ready</div><h1>Thanks for taking the time to explore your Wellbeing Profile.</h1><p id="launch-closing-status" role="status"></p><p>You’re welcome to come back whenever the time feels right. If you have any questions about our resources or access, please get in touch.</p><div class="ws-actions"><button type="button" class="ws-primary cursor-interaction" data-go="report" data-needs-report hidden>View my full report</button><button type="button" class="ws-primary cursor-interaction" data-go="summary" data-needs-result>Back to my free summary</button><button type="button" class="cursor-interaction" data-go="resources">Explore resource subscriptions</button></div></div></section>
+- <div class="ws-footer">Your answers are not saved unless you choose to buy your full report, which is kept in your account. Your summary reflects what you shared about life right now. It is a starting point for reflection, not a diagnosis, and this service does not monitor your safety or provide an emergency response. If you are in danger now, call 000.</div>
++ <div class="ws-footer">Individual answers are not saved for the free summary. With your permission we combine selected answers and results into anonymous statistics. Starting a full report purchase saves the answers it needs to your account; unpaid drafts are eligible for removal after 30 days and deleted during routine clean-up. Your summary reflects what you shared about life right now. It is a starting point for reflection, not a diagnosis, and this service does not monitor your safety or provide an emergency response. If you are in danger now, call 000.</div>
+ </div>
+ </main>
+ <script type="application/json" id="ws-source-data">{"characterSummary": ["When life becomes demanding, your Bodyguard tends to take the wheel by pushing through. You might keep working when you’re tired, take on more than you planned or tell yourself you’ll rest later. That drive can help you persevere, stay dependable and achieve things you care about.", "But it can also make it easy to miss your own limits. Your Bodyguard isn’t doing anything wrong. It’s responding in a way that may have worked before. Noticing when that drive shows up can help you understand your patterns with more kindness."], "neutralSummary": ["When life becomes demanding, you may respond by pushing through. You might keep working when you’re tired, take on more than you planned or tell yourself you’ll rest later. That drive can help you persevere, stay dependable and achieve things you care about.", "Continuing can also make it easy to miss your own limits. It does not mean you are doing something wrong. Notice when the effort is useful and when it leaves less room for rest, support or adjustment. Understanding when that drive shows up can help you respond to yourself with more kindness."], "questions": [{"id": "1.1", "section": 1, "type": "multi", "question": "What’s been hardest lately?", "hint": "Pick any that fit.", "options": [{"id": "1.1.a", "text": "Feeling flat or low"}, {"id": "1.1.b", "text": "Worry or racing thoughts"}, {"id": "1.1.c", "text": "Feeling on edge or irritable"}, {"id": "1.1.d", "text": "Trouble sleeping"}, {"id": "1.1.e", "text": "Feeling disconnected from people"}, {"id": "1.1.f", "text": "No motivation or energy"}, {"id": "1.1.g", "text": "Feeling overwhelmed"}, {"id": "1.1.h", "text": "Being hard on yourself"}]}, {"id": "1.2", "section": 1, "type": "slider", "question": "How much is this getting in the way of your day-to-day right now?", "min": 0, "max": 10, "minLabel": "Barely", "maxLabel": "A lot"}, {"id": "1.3", "section": 1, "type": "multi", "question": "What would you most like this journey to help you work towards?", "hint": "Choose one or two things that matter most to you right now.", "options": [{"id": "1.3.b", "text": "Understand my feelings, needs and patterns better."}, {"id": "1.3.a", "text": "Find practical ways to manage stress and difficult moments."}, {"id": "1.3.c", "text": "Pause and respond with more choice when things get tough."}, {"id": "1.3.f", "text": "Make time for my wellbeing and build practices that fit my life."}, {"id": "1.3.d", "text": "Recognise my limits and feel more comfortable asking for support or setting boundaries."}, {"id": "1.3.e", "text": "Reconnect with what matters to me and what helps me feel like myself."}], "required": true, "maxSelections": 2}, {"id": "1.4", "section": 1, "type": "multi", "optional": true, "question": "Is any of this connected to a particular part of your life?", "hint": "Pick any that fit.", "options": [{"id": "1.4.a", "text": "Work or study, like pressure, conflict or losing a job"}, {"id": "1.4.b", "text": "Money, like bills, debt or a big money setback"}, {"id": "1.4.c", "text": "Relationships or family, like conflict, a break-up or separation"}, {"id": "1.4.d", "text": "Health, like an illness or diagnosis, for me or someone close"}, {"id": "1.4.e", "text": "Loss or grief, like someone close to me dying"}, {"id": "1.4.f", "text": "Loneliness or feeling cut off from people"}, {"id": "1.4.g", "text": "Becoming a parent, or caring for someone who’s unwell"}, {"id": "1.4.h", "text": "Moving house or city, or another big change"}, {"id": "1.4.i", "text": "An accident or a frightening event"}, {"id": "1.4.j", "text": "Alcohol or other substances"}, {"id": "1.4.k", "text": "Feeling unsafe at home or in a relationship"}]}, {"id": "1.5", "section": 1, "type": "single", "question": "Did any of this start or happen in the last six months?", "options": [{"id": "1.5.a", "text": "Yes"}, {"id": "1.5.b", "text": "No"}], "showIf": "At least one option ticked in 1.4"}, {"id": "2.1", "section": 2, "type": "multi", "question": "What would you most like to be different a month from now?", "hint": "Pick any that fit.", "options": [{"id": "2.1.a", "text": "Sleeping better"}, {"id": "2.1.b", "text": "Feeling calmer day to day"}, {"id": "2.1.c", "text": "Being less hard on myself"}, {"id": "2.1.d", "text": "Coping better when things spike"}, {"id": "2.1.e", "text": "Feeling more connected"}, {"id": "2.1.f", "text": "Having a routine that sticks"}, {"id": "2.1.g", "text": "Understanding my patterns"}]}, {"id": "2.2", "section": 2, "type": "single", "question": "Most days, how much time could you realistically set aside to work on yourself?", "options": [{"id": "2.2.a", "text": "2 minutes"}, {"id": "2.2.b", "text": "5 minutes"}, {"id": "2.2.c", "text": "10 minutes"}, {"id": "2.2.d", "text": "15 minutes or more"}]}, {"id": "3.1", "section": 3, "type": "scale", "lead": "How like you is this?", "question": "Deep down I worry people will let me down or leave, or that there’s something wrong with me.", "options": [{"id": "3.1.0", "value": 0, "text": "Not like me"}, {"id": "3.1.1", "value": 1, "text": "A little like me"}, {"id": "3.1.2", "value": 2, "text": "Somewhat like me"}, {"id": "3.1.3", "value": 3, "text": "Quite like me"}, {"id": "3.1.4", "value": 4, "text": "Very like me"}]}, {"id": "3.2", "section": 3, "type": "scale", "lead": "How like you is this?", "question": "I often doubt I can handle things on my own, or feel like I’ll end up failing.", "options": [{"id": "3.2.0", "value": 0, "text": "Not like me"}, {"id": "3.2.1", "value": 1, "text": "A little like me"}, {"id": "3.2.2", "value": 2, "text": "Somewhat like me"}, {"id": "3.2.3", "value": 3, "text": "Quite like me"}, {"id": "3.2.4", "value": 4, "text": "Very like me"}]}, {"id": "3.3", "section": 3, "type": "scale", "lead": "How like you is this?", "question": "When I don’t feel like doing something, I find it really hard to make myself do it anyway.", "options": [{"id": "3.3.0", "value": 0, "text": "Not like me"}, {"id": "3.3.1", "value": 1, "text": "A little like me"}, {"id": "3.3.2", "value": 2, "text": "Somewhat like me"}, {"id": "3.3.3", "value": 3, "text": "Quite like me"}, {"id": "3.3.4", "value": 4, "text": "Very like me"}]}, {"id": "3.4", "section": 3, "type": "scale", "lead": "How like you is this?", "question": "I put everyone else’s needs ahead of my own, even when it wears me down.", "options": [{"id": "3.4.0", "value": 0, "text": "Not like me"}, {"id": "3.4.1", "value": 1, "text": "A little like me"}, {"id": "3.4.2", "value": 2, "text": "Somewhat like me"}, {"id": "3.4.3", "value": 3, "text": "Quite like me"}, {"id": "3.4.4", "value": 4, "text": "Very like me"}]}, {"id": "3.5", "section": 3, "type": "scale", "lead": "How like you is this?", "question": "I hold myself to very high standards, and I find it hard to switch off or relax.", "options": [{"id": "3.5.0", "value": 0, "text": "Not like me"}, {"id": "3.5.1", "value": 1, "text": "A little like me"}, {"id": "3.5.2", "value": 2, "text": "Somewhat like me"}, {"id": "3.5.3", "value": 3, "text": "Quite like me"}, {"id": "3.5.4", "value": 4, "text": "Very like me"}]}, {"id": "4.1", "section": 4, "type": "multi", "question": "When things get tough, what do you tend to do?", "hint": "Pick the ones that fit you most.", "options": [{"id": "4.1.a", "text": "Push through and keep busy"}, {"id": "4.1.b", "text": "Withdraw and go quiet"}, {"id": "4.1.c", "text": "Distract yourself"}, {"id": "4.1.d", "text": "Get hard on yourself"}, {"id": "4.1.e", "text": "Reach out to someone"}, {"id": "4.1.f", "text": "Try to numb it out"}, {"id": "4.1.g", "text": "Overthink and analyse"}, {"id": "4.1.h", "text": "Get short or snappy with people"}, {"id": "4.1.i", "text": "Act first, think later"}, {"id": "4.1.j", "text": "Slow down and work out what I need"}, {"id": "4.1.k", "text": "Look for comfort or reassurance"}, {"id": "4.1.l", "text": "Put pressure on myself to get everything right, even when things are difficult"}]}, {"id": "4.2", "section": 4, "type": "single", "question": "And when it gets really hard, or you’re running on empty, what happens then?", "hint": "Pick the one that’s most like you.", "options": [{"id": "4.2.a", "text": "Push through and keep busy"}, {"id": "4.2.b", "text": "Withdraw and go quiet"}, {"id": "4.2.c", "text": "Distract yourself"}, {"id": "4.2.d", "text": "Get hard on yourself"}, {"id": "4.2.e", "text": "Reach out to someone"}, {"id": "4.2.f", "text": "Try to numb it out"}, {"id": "4.2.g", "text": "Overthink and analyse"}, {"id": "4.2.h", "text": "Get short or snappy with people"}, {"id": "4.2.i", "text": "Act first, think later"}, {"id": "4.2.j", "text": "Slow down and work out what I need"}, {"id": "4.2.k", "text": "Look for comfort or reassurance"}, {"id": "4.2.l", "text": "Put pressure on myself to get everything right, even when things are difficult"}]}, {"id": "4.3", "section": 4, "type": "slider", "question": "And how’s that working for you?", "min": 0, "max": 4, "minLabel": "It helps", "maxLabel": "It makes things worse"}, {"id": "4.4", "section": 4, "type": "single", "question": "When frustration gets the better of you, which is closest?", "options": [{"id": "4.4.a", "text": "It bursts out before I can stop it"}, {"id": "4.4.b", "text": "It builds up for a while, then I snap"}, {"id": "4.4.c", "text": "I’m standing my ground or protecting something that matters"}, {"id": "4.4.d", "text": "A bit of all of these"}, {"id": "4.4.e", "text": "I get irritable, but it doesn’t usually spill over"}], "showIf": "1.1 “Feeling on edge or irritable”, or 4.1 “Get short or snappy with people” or “Act first, think later”, or 4.2 “Get short or snappy with people”"}, {"id": "5.1", "section": 5, "type": "multi", "question": "When you’re struggling, what helps most from other people?", "hint": "Pick any that fit.", "options": [{"id": "5.1.a", "text": "Having someone just listen"}, {"id": "5.1.b", "text": "Being given practical steps"}, {"id": "5.1.c", "text": "Being left to work it out alone"}, {"id": "5.1.d", "text": "Gentle encouragement"}, {"id": "5.1.e", "text": "Being checked in on"}, {"id": "5.1.f", "text": "Honest, direct feedback"}, {"id": "5.1.g", "text": "Not being a burden to anyone"}, {"id": "5.1.h", "text": "I don’t have anyone I can turn to right now"}]}, {"id": "6.1", "section": 6, "type": "multi", "question": "What kind of things are you most likely to actually use?", "hint": "Pick any that fit.", "options": [{"id": "6.1.a", "text": "Short audio or guided exercises"}, {"id": "6.1.b", "text": "Reading something quick"}, {"id": "6.1.c", "text": "Practical tasks to try"}, {"id": "6.1.d", "text": "Videos"}, {"id": "6.1.e", "text": "Reminders or prompts through the day"}, {"id": "6.1.f", "text": "Tracking how you’re going"}]}, {"id": "6.2", "section": 6, "type": "single", "question": "When are you most likely to use something like this?", "options": [{"id": "6.2.a", "text": "First thing in the morning"}, {"id": "6.2.b", "text": "During the workday"}, {"id": "6.2.c", "text": "Evening"}, {"id": "6.2.d", "text": "Late at night"}, {"id": "6.2.e", "text": "Whenever it hits"}]}, {"id": "6.3", "section": 6, "type": "quiet_hours", "question": "Any times you don’t want to hear from us?", "hint": "Set your quiet hours. Nothing is sent inside this window.", "default": [22, 7]}, {"id": "6.3a", "section": 6, "type": "reminder_time", "optional": true, "question": "If you choose a resource subscription, what time would suit a general wellbeing notification?", "hint": "Choose a time that suits you, or decide later. This sets a preference only; it does not turn notifications on."}, {"id": "6.5", "section": 6, "type": "multi", "question": "When life gets difficult, which of these things already help you, even a little?", "hint": "Pick any that fit.", "options": [{"id": "6.5.a", "text": "Time alone"}, {"id": "6.5.b", "text": "A trusted person"}, {"id": "6.5.c", "text": "Movement"}, {"id": "6.5.d", "text": "Getting outdoors"}, {"id": "6.5.e", "text": "Listening to music"}, {"id": "6.5.f", "text": "Writing"}, {"id": "6.5.g", "text": "Quiet"}, {"id": "6.5.h", "text": "Something creative"}, {"id": "6.5.i", "text": "Time with an animal"}, {"id": "6.5.j", "text": "Something practical"}, {"id": "6.5.k", "text": "Humour"}, {"id": "6.5.l", "text": "Rest"}, {"id": "6.5.m", "text": "Family"}, {"id": "6.5.n", "text": "Something else"}, {"id": "6.5.o", "text": "I’m not sure yet"}], "exclusive": ["6.5.o"]}, {"id": "6.5b", "section": 6, "type": "single", "question": "Which one helps most?", "options": "Built from the 6.5 answers ticked, excluding Something else and I’m not sure yet", "showIf": "Two or more of 6.5.a to 6.5.m ticked"}], "questionGroups": {"1": "What is going on", "2": "Goals and available time", "3": "How you tend to see things", "4": "When things get tough", "5": "Other people", "6": "What suits you"}, "goalMessages": {"1.3.a": {"label": "Find practical ways to manage stress and difficult moments.", "title": "Build practical responses, one small step at a time", "message": "You said you’d like practical ways to manage stress and difficult moments. The guided 90-day wellbeing programme helps you build a set of responses over time. You begin by noticing what happens when things get difficult, then explore small actions you can try in everyday situations. As the weeks progress, you bring together what you find useful in your personal Tough-Day Guide.", "benefit": "For difficult moments, explore small practical responses and bring useful options together in your Tough-Day Guide."}, "1.3.b": {"label": "Understand my feelings, needs and patterns better.", "title": "Get to know yourself through everyday life", "message": "You said you’d like to understand your feelings, needs and patterns better. Across the guided 90-day wellbeing programme, you explore how your patterns show up in everyday life, what they offer and when a different response might help. Brief daily insights, small actions and weekly activities help you build on your understanding and consider what supports you.", "benefit": "For understanding yourself, use daily observations and weekly activities to explore your patterns and what supports you."}, "1.3.c": {"label": "Pause and respond with more choice when things get tough.", "title": "Make more room to choose your response", "message": "You said you’d like to pause and respond with more choice when things get tough. The guided 90-day wellbeing programme helps you explore where that room for choice is available. You start by noticing familiar reactions, then gradually practise small pauses, practical adjustments and alternative approaches. The daily steps give you opportunities to discover what feels workable in your own circumstances.", "benefit": "For more choice, practise noticing familiar reactions and exploring small pauses, adjustments or alternative approaches."}, "1.3.d": {"label": "Recognise my limits and feel more comfortable asking for support or setting boundaries.", "title": "Make room for your needs, limits and support", "message": "You said you’d like to recognise your limits and feel more comfortable asking for support or setting boundaries. Across the guided 90-day wellbeing programme, you begin by noticing demands, your needs and familiar responses. You gradually explore small ways to ask for help, express a need or set a workable limit, and reflect on what fits your circumstances.", "benefit": "For limits and support, notice your needs and explore small ways to ask for help or set workable boundaries."}, "1.3.e": {"label": "Reconnect with what matters to me and what helps me feel like myself.", "title": "Reconnect with what matters and supports you", "message": "You said you’d like to reconnect with what matters to you and what helps you feel like yourself. The guided 90-day wellbeing programme gives you a structured way to explore what matters to you, what is asking a lot of you and what supports your wellbeing. You begin with noticing, gradually try manageable changes and build on the practices you find useful in everyday life.", "benefit": "For reconnecting with yourself, explore what matters to you and make room for activities and practices you find useful."}, "1.3.f": {"label": "Make time for my wellbeing and build practices that fit my life.", "title": "Build a wellbeing practice that fits your life", "message": "You said you’d like to make time for your wellbeing and build practices that fit your life. The guided 90-day wellbeing programme combines brief daily learning with one chosen wellbeing habit. You connect that habit with an existing routine, try a manageable version and review what fits as the weeks unfold. The daily insights and weekly activities help you understand your responses while keeping your chosen practice realistic.", "benefit": "For a manageable practice, connect one chosen wellbeing habit with an existing routine and adjust it as you learn what fits."}}, "goalPairs": {"1.3.a|1.3.b": "Understand your patterns and explore practical ways to respond", "1.3.a|1.3.c": "Build practical responses and make more room to choose", "1.3.a|1.3.d": "Explore practical responses and make room for support", "1.3.a|1.3.e": "Explore practical responses and reconnect with what supports you", "1.3.a|1.3.f": "Build practical responses into a manageable wellbeing practice", "1.3.b|1.3.c": "Understand your patterns and make more room to choose", "1.3.b|1.3.d": "Understand your patterns, needs and limits", "1.3.b|1.3.e": "Understand your patterns and reconnect with what matters", "1.3.b|1.3.f": "Understand your patterns and build a practice that fits", "1.3.c|1.3.d": "Make room for choice, support and workable boundaries", "1.3.c|1.3.e": "Make room for choice and reconnect with what supports you", "1.3.c|1.3.f": "Practise making room for choice in everyday life", "1.3.d|1.3.e": "Reconnect with what matters and make room for your needs", "1.3.d|1.3.f": "Make room for your wellbeing, limits and support", "1.3.e|1.3.f": "Reconnect with what supports you through a manageable practice"}, "driverVideoPreviews": [{"id": "TH", "slug": "teenager-hurting", "character": "teenager", "title": "Teenager: Hurting", "tone": "gentle", "highlights": ["Caring deeply and noticing what matters", "When hard feelings shape how you see yourself", "What care or connection might help?"], "paragraphs": ["Your answers suggest that on tough days, the Teenager may take the wheel through a response we call Hurting.", "You might feel things deeply, replay a difficult moment, or feel disconnected, even when people are around.", "That sensitivity can also help you care deeply, understand other people’s feelings and notice when something matters.", "The challenge comes when a difficult feeling starts to shape how you see yourself. Feeling low can start to sound like ‘I’m not good enough.’", "A useful starting point is noticing those moments and considering what care or connection might help.", "Does this sound like you?"], "plainTitle": "Feeling hurt or disconnected"}, {"id": "TF", "slug": "teenager-fired-up", "character": "teenager", "title": "Teenager: Fired Up", "tone": "upbeat", "highlights": ["Energy, excitement, enthusiasm and courage", "When your response arrives before a pause", "Notice the rush. Make space to choose."], "paragraphs": ["Your answers suggest that on tough days, the Teenager may take the wheel through a response we call Fired Up.", "This can bring energy, excitement, enthusiasm and the courage to try something new. Under pressure, it might also look like frustration, a shorter fuse or an urge to act straight away.", "That energy can help you get things moving. The challenge is that sometimes your response arrives before you’ve had time to consider what you need.", "A useful starting point is noticing that rush and creating a little space before deciding what to do next.", "Does this sound like you?"], "plainTitle": "Strong feelings and a rush to respond"}, {"id": "BS", "slug": "bodyguard-shutting-down", "character": "bodyguard", "title": "Bodyguard: Shutting Down", "tone": "gentle", "highlights": ["Independence and respect for others’ space", "When pulling back makes connection harder", "When does space help? When might support help?"], "paragraphs": ["Your answers suggest that on tough days, the Bodyguard may take the wheel through a response we call Shutting Down.", "You might go quiet, pull back from people, or find it hard to put your feelings into words. Keeping things at a distance may give you some breathing room.", "You may also recognise strengths like independence, staying calm on the outside and respecting other people’s need for space.", "The challenge is that pulling back can also make comfort and connection harder to reach.", "A useful starting point is noticing when space helps, and when a small step towards support might help too.", "Does this sound like you?"], "plainTitle": "Pulling back under pressure"}, {"id": "BP", "slug": "bodyguard-pushing-through", "character": "bodyguard", "title": "Bodyguard: Pushing Through", "tone": "warmly", "highlights": ["Perseverance and dependability", "When your own needs slip down the list", "When would rest, support or another approach fit?"], "paragraphs": ["Your answers suggest that on tough days, the Bodyguard may take the wheel through a response we call Pushing Through.", "You might keep busy, work through the list and make sure everyone else is looked after, even when you’re running low.", "This response can help you persevere, get things done and be someone others depend on.", "The challenge is that your own needs can keep slipping to the bottom of the list. Even when you stop, your mind might keep going.", "A useful starting point is noticing when pushing through helps, and when rest, support or a different approach might fit better.", "Does this sound like you?"], "plainTitle": "Keeping going under pressure"}, {"id": "AS", "slug": "adult-stretched", "character": "adult", "title": "Adult: Stretched", "tone": "warmly", "highlights": ["Perspective, practical steps and supporting others", "When life asks more of your energy", "Notice the load. Make room for rest and support."], "paragraphs": ["Your answers suggest a response we call Adult, Stretched.", "On tough days, you may still be able to pause, see different perspectives and work out a practical next step. Right now, though, life may be asking a lot of you.", "You might recognise strengths like staying level-headed, understanding what you need and supporting the people around you.", "The challenge is keeping those strengths available when your energy is running low. Small decisions may feel bigger, or the things that usually help you may start slipping.", "A useful starting point is noticing the load you’re carrying and making room for rest and support.", "Does this sound like you?"], "plainTitle": "Managing a demanding load"}, {"id": "AD", "slug": "adult-steady", "character": "adult", "title": "Adult: Steady", "tone": "warmly", "highlights": ["Perspective and choosing what supports you", "When busy periods squeeze out useful routines", "Notice what helps you stay steady."], "paragraphs": ["Your answers suggest a response we call Adult, Steady.", "On tough days, you may usually be able to pause, notice how you’re feeling and choose a response that considers your needs and the situation.", "You might recognise strengths like keeping perspective, reaching out when it helps and making room for the things that support your wellbeing.", "Even when things feel steady, busy periods can squeeze out those useful routines.", "A useful starting point is understanding what helps you stay steady, noticing when those habits begin to slip and choosing what you’d like to keep building on.", "Does this sound like you?"], "plainTitle": "Responding steadily under pressure"}]}</script>
++<script src="/scripts/wellbeing-analytics.js"></script>
+ <script>
+ (()=>{
+ const root=document.getElementById('wellbeing-sketch');
+ const data=JSON.parse(document.getElementById('ws-source-data').textContent);
++const wpAnalytics=window.WellbeingAnalytics?.makeClient({search:location.search});
++const wpEvent=(metric,attribution=true)=>{try{wpAnalytics?.event(metric,attribution);}catch(e){}};
++const wpConsent=()=>q('#ws-aggregate-consent')?.checked===true;
++const wpResult=(kind,value)=>{try{wpAnalytics?.result(wpConsent(),kind,value);}catch(e){}};
+ const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];
+ // GA4 funnel events (Nic, 28 Nov 2026). Only the step reached is sent: never answers, scores, driver names or safety responses.
+ // once: count the step a single time per page load (reviewing answers and resubmitting is not a second completion).
+ const REPORT_PRICE=39.95,trackedOnce=new Set();
+ function track(name,params,once){
+  if(once){if(trackedOnce.has(name))return;trackedOnce.add(name);}
++ const metric={wellbeing_profile_started:'starts',wellbeing_profile_completed:'completed',wellbeing_profile_result_viewed:'results',wellbeing_profile_checkout_started:'checkout'}[name];
++ if(metric)wpEvent(metric);
+  try{if(typeof gtag==='function')gtag('event',name,params||{});}catch(e){}
+  // Same step names in Clarity, so recordings can be filtered and funnels built for this single-page flow.
+  try{if(typeof clarity==='function')clarity('event',name);}catch(e){}
+@@ -407,7 +420,7 @@
+  track(name,Object.assign({},params,{event_callback:next,event_timeout:1000}));
+ }
+ // driverPreview: the driver whose content is shown (BP only as the journey/report example until a result exists).
+-// result/safety/stage come from /api/wellbeing-score.php and live in memory only. Answers are saved only when the visitor buys the full report (see the launch module below).
++// result/safety/stage live in memory. Optional first-party aggregate stats are independent of paid-answer storage.
+ // eligible: the three "Before you start" boxes were ticked this visit (not saved; asked again on the next visit).
+ const state={driverPreview:'BP',screen:'intro',section:3,neutral:false,spacing:22,phase:0,resultFit:'pending',result:null,safety:'none',stage:null,chosen:null,noPrimary:null,eligible:false};
+ // Approved one-line descriptions for the near-tie choice (primary-choice reference, 2 Nov 2026).
+@@ -430,6 +443,8 @@
+ function render(){
+ // While the safety check is open or crisis support is shown: no journey, report or bundle (prices).
+ if((state.safety==='check'||state.safety==='crisis')&&['offer','report','resources','interest','followup','checkout'].includes(state.screen))state.screen='summary';
++if(state.screen==='offer')wpEvent('offer');
++if(state.screen==='resources')wpEvent('resources');
+ if(state.screen!=='intro')q('#ws-intro-video').pause();
+ if(state.screen!=='summary'||state.neutral)q('#ws-summary-video').pause();
+ if(state.resultFit==='unconfirmed')state.neutral=true;
+@@ -474,7 +489,10 @@
+  if(choosing)renderChoice();
+  q('#ws-summary-result').hidden=!(r&&!restricted&&(state.stage==='single'||none));
+  // Primary driver, its video and the summary are on screen (after any near-tie choice or safety check).
+- if(r&&!restricted&&state.stage==='single'&&state.screen==='summary')track('wellbeing_profile_result_viewed',{},true);
++ if(r&&!restricted&&['single','none'].includes(state.stage)&&state.screen==='summary'){
++  if(state.stage==='single')track('wellbeing_profile_result_viewed',{},true);else wpEvent('results');
++  wpResult('primary',state.stage==='single'?state.driverPreview:'none');
++ }
+  q('#ws-recent-change').hidden=!(r&&r.recent_change);
+  q('#ws-no-primary').hidden=!none;
+  if(none){
+@@ -507,6 +525,7 @@
+   const r=await res.json().catch(()=>null);
+   if(!res.ok||!r||!r.primary||!r.safety)throw new Error('score');
+   track('wellbeing_profile_completed',{},true);
++  try{wpAnalytics?.answers(wpConsent(),visibleQuestions(),answers);}catch(e){}
+   applyScore(r);render();save();
+   root.scrollIntoView({block:'start'});
+  }catch(e){q('#ws-question-status').textContent='We couldn’t create your summary just now. Please check your connection and try again.';}
+@@ -521,6 +540,9 @@
+ function applySaved(){}
+ 
+ root.addEventListener('play',e=>{if(e.target.tagName==='VIDEO')qa('video').forEach(v=>{if(v!==e.target)v.pause();});},true);
++for(const [id,key] of [['ws-intro-video','intro'],['ws-summary-video','summary'],['ws-primary-video','driver']]){
++ const v=q('#'+id);v.addEventListener('play',()=>wpEvent(key+'_play'));v.addEventListener('ended',()=>wpEvent(key+'_end'));
++}
+ // The questionnaire only starts once the "Before you start" 18+ box is ticked.
+ function entryConfirmed(){
+  if(state.eligible)return true;
+@@ -545,7 +567,7 @@
+ 
+ if(b.hasAttribute('data-fit')||b.hasAttribute('data-disagree')||b.hasAttribute('data-unconfirmed')){
+  const fit=b.hasAttribute('data-fit')?'fits':b.hasAttribute('data-disagree')?'disagrees':'unconfirmed';
+- if(state.resultFit!==fit)track('wellbeing_profile_fit_feedback',{fit:fit==='fits'?'yes':fit==='disagrees'?'no':'unconfirmed'});
++ if(state.resultFit!==fit){track('wellbeing_profile_fit_feedback',{},true);wpResult('fit',fit);}
+  state.resultFit=fit;render();
+ }
+ if(b.hasAttribute('data-review-answers')){state.screen='questionnaire';questionIndex=0;render();save();}
+@@ -630,6 +652,7 @@
+ }
+ function renderQuestion(){
+  const items=visibleQuestions();questionIndex=Math.min(Math.max(0,questionIndex),items.length-1);const item=items[questionIndex];
++ if(state.screen==='questionnaire'&&state.eligible)wpEvent('section_'+item.section);
+  q('#ws-question-step').textContent='Question '+(questionIndex+1)+' of '+items.length;
+  q('#ws-question-group').textContent=data.questionGroups[item.section];
+  q('#ws-question-progress').value=Math.round((questionIndex+1)/items.length*100);
+@@ -765,8 +788,8 @@
+ // ── Live launch flow (Nic's launch sketch, 23 Nov 2026) ─────────────────────
+ // Report purchase and viewer, resource subscription, journey interest and the one-month follow-up.
+ // Payment and fulfilment happen on the server (checkout.php, webhooks/stripe.php, api/wellbeing-report.php);
+-// nothing here treats a page visit as proof of payment. Answers leave the page only when someone
+-// chooses to buy the report; if they must sign in first, they wait in sessionStorage for this tab only.
++// nothing here treats a page visit as proof of payment. Report answers are saved only when someone starts checkout;
++// if they must sign in first, they wait in sessionStorage for this tab only. Free scoring and opt-in aggregates are separate.
+ qa('[role="tabpanel"]').forEach(n=>n.setAttribute('role','region'));
+ const REPORT_QUESTIONS=SCORED_QUESTIONS.concat(['1.3','2.2','6.3a','6.5','6.5b']);
+ const PENDING_REPORT='wp_pending_report',PENDING_FOLLOWUP='wp_pending_followup';
+@@ -912,6 +935,7 @@
+  window.print();
+ }
+ function subscribe(plan){
++ wpEvent('subscription_checkout');
+  const target='/checkout.php?product=individual_resource_'+(plan==='monthly'?'monthly':'yearly');
+  location.href=launch.signedIn===false?'/login.html?redirect='+encodeURIComponent(target):target;
+ }
+@@ -966,6 +990,7 @@
+  const session=params.get('report_session'),cancelled=params.get('report_cancelled'),resume=params.get('resume'),view=params.get('view'),subscribed=params.get('subscribed');
+  // Every load counts as a visit; return_from separates first arrivals ("none") from coming back after checkout or sign-in.
+  track('wellbeing_profile_view',{return_from:session?'checkout':cancelled?'checkout_cancelled':resume?'sign_in':subscribed?'subscription':'none'});
++ if(!session&&!cancelled&&!resume&&!subscribed&&!view)wpEvent('visits');
+  // A plain view= link first; return links from checkout and sign-in decide the screen after it.
+  if(['report','resources','offer','interest'].includes(view))state.screen=view;
+  if(cancelled&&/^\d+$/.test(cancelled)){launch.cancelledRun=cancelled;state.screen='offer';}
+--- a/privacy-policy.html
++++ b/privacy-policy.html
+@@ -614,6 +614,10 @@
+     <!-- Section 4 -->
+     <div class="legal-section" id="s4">
+       <h2>4. Grounds for collecting sensitive information</h2>
++      <h3>Wellbeing Profile: optional anonymous statistics</h3>
++      <p>We process your questionnaire answers to create your free summary. We do not retain individual answers for the free summary. Before starting, you may separately choose to contribute to combined statistics so we can understand what people need and improve our resources. This is optional and does not affect your free result. With your express consent, we count selected answer choices, broad reminder preferences (not exact times or time zones), the description shown and your first feedback response. We do not retain individual answer records for these statistics or associate the counts with accounts, names, email addresses, payment details, advertising identifiers, or campaign codes. We do not store your safety-check responses for these statistics.</p>
++      <p>You may change your consent before the questionnaire is completed. Once your contribution has been combined into anonymous statistics, it cannot be identified or removed. The statistics are available only to authorised staff, with small groups and rare categories suppressed in reports. Anonymous journey counts, such as page visits and completion of questionnaire steps, are collected separately to measure site usage; campaign labels may be used for these counts, never for questionnaire answers.</p>
++      <p>If you choose to begin purchasing your full report, the answers needed to create the report are saved securely to your account. Unpaid report drafts are eligible for removal after 30 days and deleted during routine clean-up. Purchased reports are managed under the account retention and deletion provisions below.</p>
+       <p>We collect mood and wellbeing data on the basis of your explicit consent, provided when you register and confirmed each time you complete a check-in. You may withdraw consent at any time by requesting account deactivation. Withdrawal of consent will result in the deletion of your personal data in accordance with Section 9 of this Policy.</p>
+     </div>
+ 
+--- a/checkout.php
++++ b/checkout.php
+@@ -290,6 +290,12 @@
+   else {
+     http_response_code(400);
+     die('Unknown product.');
++  }
++
++  // Wellbeing analytics records only verified checkout totals, never answers or campaign data.
++  if (in_array($product, ['wellbeing_report','individual_resource_monthly','individual_resource_yearly'], true)) {
++    require_once __DIR__ . '/lib/wellbeing_analytics.php';
++    $session_params['metadata']['wp_analytics_site'] = wba_site();
+   }
+ 
+   // Create the session and redirect
+--- a/lib/wellbeing_report.php
++++ b/lib/wellbeing_report.php
+@@ -1003,5 +1003,17 @@
+         (int) ($session->amount_total ?? WR_PRICE_CENTS),
+         (string) ($session->currency ?? 'aud')
+     );
++    // Only count this exact recorded payment, even if the same run received another checkout attempt.
++    // Analytics is best effort and cannot interrupt the existing report purchase flow.
++    try {
++        if (isset($meta['wp_analytics_site'])) {
++            $check = db()->prepare('SELECT 1 FROM wellbeing_profile_runs WHERE id=? AND user_id=? AND purchased_at IS NOT NULL AND stripe_checkout_session_id=?');
++            $check->execute([$runId,$userId,(string)$session->id]);
++            if ($check->fetchColumn()) {
++                require_once __DIR__ . '/wellbeing_analytics.php';
++                wba_verified_payment($session, 'report_paid');
++            }
++        }
++    } catch (Throwable $e) { error_log('wellbeing analytics: report payment counter unavailable'); }
+     return $runId;
+ }
+--- a/webhooks/stripe.php
++++ b/webhooks/stripe.php
+@@ -120,6 +120,16 @@
+         // Fetch full subscription from Stripe
+         $stripeSub = \Stripe\Subscription::retrieve($subscriptionId);
+         upsert_subscription($userId, $stripeSub, $sessionId);
++        // Count initial paid library checkouts only, not renewals or return-page visits.
++        if (isset($session->metadata['wp_analytics_site'])) {
++            $wpMetric = ['individual_resource_monthly'=>'monthly_paid','individual_resource_yearly'=>'yearly_paid'][(string)($session->metadata['product_key'] ?? '')] ?? null;
++            if ($wpMetric !== null) {
++                try {
++                    require_once __DIR__ . '/../lib/wellbeing_analytics.php';
++                    wba_verified_payment($session, $wpMetric);
++                } catch (Throwable $e) { error_log('wellbeing analytics: subscription payment counter unavailable'); }
++            }
++        }
+ 
+         send_initial_subscription_email_once($userId, $sessionId, $subscriptionId, $eventId);
+     } elseif ($session->mode === 'payment' && ($session->metadata['product_key'] ?? '') === 'wellbeing_report') {
+--- /dev/null
++++ b/tests/wellbeing_analytics_client_test.cjs
+@@ -0,0 +1,29 @@
++const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const crypto=require('node:crypto').webcrypto;
++const {normalise,campaignFrom,makeClient}=require('../scripts/wellbeing-analytics.js');
++const {renderReport,esc,pct}=require('../admin/wellbeing-profile.js');
++const profile=fs.readFileSync(path.join(__dirname,'../wellbeing-profile.html'),'utf8');
++const questions=JSON.parse(profile.match(/<script type="application\/json" id="ws-source-data">(.*?)<\/script>/s)[1]).questions;
++const registry=require('../lib/wellbeing_analytics_questions.json');
++test('consent checkbox is optional and unchecked; live code gates aggregates',()=>{const checkbox=profile.match(/<input[^>]*id="ws-aggregate-consent"[^>]*>/)[0];assert.ok(!/checked|required/.test(checkbox));assert.match(profile,/wpAnalytics\?\.answers\(wpConsent\(\),visibleQuestions\(\),answers\)/);assert.doesNotMatch(profile,/fit_feedback',\{fit:/);});
++test('all exact questionnaire IDs covered by versioned registry',()=>{assert.deepEqual(questions.map(x=>x.id),Object.keys(registry).filter(x=>!['primary','fit'].includes(x)));for(const item of questions){if(Array.isArray(item.options))assert.deepEqual(Object.keys(registry[item.id].options),item.options.map(o=>o.id));}});
++test('normalisation keeps only selected option IDs and broad time preferences; no stale hidden answers',()=>{
++ const visible=questions.filter(q=>!['1.5','4.4','6.5b'].includes(q.id));
++ const batch=normalise(visible,{'1.1':['1.1.a','1.1.a','secret'], '1.2':0,'1.5':'1.5.a','3.1':'3.1.4','6.3':['22','7'],'6.3a':{mode:'time',time:'15:30',timezone:'Australia/Brisbane'},'6.5':['6.5.a','6.5.b'],name:'Test Name'});
++ assert.deepEqual(batch,{'1.1':['1.1.a'],'1.2':['0'],'3.1':['3.1.4'],'6.3':['start_evening','end_morning'],'6.3a':['time'],'6.5':['6.5.a','6.5.b']});
++ assert.ok(!JSON.stringify(batch).includes('15:30'));assert.ok(!JSON.stringify(batch).includes('Brisbane'));
++});
++test('campaign labels discard links, email and non-campaign IDs',()=>assert.deepEqual(campaignFrom('?utm_source=facebook&utm_medium=paid&utm_campaign=my%20campaign&utm_content=x%40mail.com&fbclid=secret'),{source:'facebook',medium:'paid',campaign:'my campaign'}));
++test('decline sends no answers/results, acceptance uses distinct random receipts and no campaigns or cookies',async()=>{
++ const calls=[];const fetcher=async(url,opts)=>{calls.push({url,opts,body:JSON.parse(opts.body)});return {ok:true,status:200};};
++ const c=makeClient({search:'?utm_source=facebook&utm_campaign=summer',crypto,fetcher});
++ assert.equal(c.answers(false,questions,{'1.1':['1.1.a']}),false);assert.equal(c.result(false,'primary','BP'),false);assert.equal(c.result(false,'fit','fits'),false);
++ c.event('starts');c.event('starts');c.answers(true,questions,{'1.1':['1.1.a']});c.answers(true,questions,{'1.1':['1.1.b']});c.result(true,'primary','BP');c.result(true,'primary','TH');c.result(true,'fit','fits');
++ await new Promise(r=>setTimeout(r,10));assert.equal(calls.length,4);assert.equal(new Set(calls.map(c=>c.body.token)).size,4);
++ for(const c of calls){assert.equal(c.opts.credentials,'omit');assert.equal(c.opts.referrerPolicy,'no-referrer');if(c.body.kind!=='event'){assert.equal(c.body.campaign,undefined);assert.equal(c.body.consent,true);}}
++ assert.deepEqual(calls[0].body.campaign,{source:'facebook',campaign:'summer'});
++});
++test('transient retry sends exactly the same receipt',async()=>{const calls=[];const c=makeClient({crypto,fetcher:async(_,opts)=>{calls.push(opts.body);return{ok:calls.length>1,status:calls.length===1?503:200};}});c.event('visits');await new Promise(r=>setTimeout(r,10));assert.equal(calls.length,2);assert.equal(calls[0],calls[1]);});
++test('dashboard handles zeros, suppression, setup missing, escaped campaign strings',()=>{
++ assert.match(renderReport({installed:false}),/Setup required/);const d={installed:true,metrics:{visits:0},labels:{},min_respondents:10,questions:{'1.1':{label:'Hardest',multi:true}},answer_groups:[{month:'2026-11-01',site:'live',questions:{'1.1':{respondents:12,choices:[{label:'Sleep',count:null},{label:'Stress',count:4}]}}}],campaigns:[{source:'<img onerror=bad>',metrics:{}}]};
++ const s=renderReport(d);assert.match(s,/Suppressed/);assert.match(s,/&lt;img onerror=bad&gt;/);assert.doesNotMatch(s,/<img onerror/);assert.ok(!s.includes('NaN'));assert.equal(pct(1,0),'—');assert.equal(esc('<'), '&lt;');
++});
+--- /dev/null
++++ b/tests/wellbeing_analytics_test.php
+@@ -0,0 +1,28 @@
++<?php
++/** Pure validation/privacy tests. Run PHP 8.2 before deployment. No database required. */
++declare(strict_types=1);
++require_once __DIR__ . '/../lib/wellbeing_analytics.php';
++function check(bool $condition,string $name):void {if(!$condition)throw new RuntimeException('FAIL: '.$name);echo "PASS: $name\n";}
++function rejected(array $body,string $name):void {try{wba_validate_answers($body);}catch(InvalidArgumentException $e){check(true,$name);return;}check(false,$name);}
++$answers=['1.1'=>['1.1.a','1.1.e'],'1.2'=>['4'],'1.3'=>['1.3.a'],'2.1'=>['2.1.a'],'2.2'=>['2.2.a'],'3.1'=>['3.1.1'],'3.2'=>['3.2.2'],'3.3'=>['3.3.3'],'3.4'=>['3.4.4'],'3.5'=>['3.5.1'],'4.1'=>['4.1.b'],'4.2'=>['4.2.b'],'4.3'=>['2'],'5.1'=>['5.1.a'],'6.1'=>['6.1.a'],'6.2'=>['6.2.a'],'6.3'=>['start_evening','end_morning'],'6.3a'=>['later'],'6.5'=>['6.5.a']];
++$body=['kind'=>'answers','version'=>WBA_VERSION,'consent'=>true,'answers'=>$answers];
++$rows=wba_validate_answers($body);
++check(in_array(['1.1','1.1.a'],$rows,true)&&in_array(['1.1','__n'],$rows,true)&&in_array(['__meta','__n'],$rows,true),'marginal counts and contribution count');
++rejected(array_replace($body,['consent'=>false]),'consent required');
++rejected(array_replace($body,['version'=>'old']),'version required');
++$bad=$body;$bad['answers']['1.1']=['1.1.a','1.1.a'];rejected($bad,'duplicate choice rejected');
++$bad=$body;$bad['answers']['1.1']=['private text'];rejected($bad,'unknown answer rejected');
++$bad=$body;$bad['answers']['1.4']=['1.4.a'];rejected($bad,'conditional answer required');
++$bad=$body;unset($bad['answers']['3.1']);rejected($bad,'incomplete questionnaire rejected');
++$bad=$body;$bad['answers']['6.3']=['start_evening','start_morning'];rejected($bad,'quiet hours validation');
++$bad=$body;$bad['answers']['6.5']=['6.5.a','6.5.b'];$bad['answers']['6.5b']=['6.5.c'];rejected($bad,'helpful choice must be selected');
++check(wba_validate_answers(['kind'=>'primary','version'=>WBA_VERSION,'consent'=>true,'answers'=>['primary'=>['AS']]])===[['primary','__n'],['primary','AS']],'valid primary');
++rejected(['kind'=>'fit','version'=>WBA_VERSION,'consent'=>true,'answers'=>['fit'=>['x']]],'invalid feedback rejected');
++check(wba_campaign(['source'=>'facebook','medium'=>'paid','campaign'=>'x@example.com','content'=>'https://private.example'])===['facebook','paid','',''],'reject contact/link identifiers');
++check(wba_release_group(['__n'=>9,'a'=>4,'b'=>5],['a'=>'A','b'=>'B'],false)===null,'small cohort suppressed');
++check(wba_release_group(['__n'=>10,'a'=>10],['a'=>'A','b'=>'B'],false)===null,'near-unanimous group suppressed');
++$release=wba_release_group(['__n'=>12,'a'=>2,'b'=>5,'c'=>5],['a'=>'A','b'=>'B','c'=>'C'],false);
++check($release['choices']['a']['count']===null&&$release['choices']['b']['count']===null&&$release['choices']['c']['count']===5,'rare and complementary cell suppression');
++$release=wba_release_group(['__n'=>12,'a'=>6,'b'=>7],['a'=>'A','b'=>'B'],true);
++check($release['respondents']===12&&$release['choices']['b']['count']===7,'multi-select independent counts');
++echo "All wellbeing analytics validation tests passed.\n";
+--- /dev/null
++++ b/tests/wellbeing_analytics_db_test.php
+@@ -0,0 +1,26 @@
++<?php
++/** Run ONLY against a disposable MySQL database named wellbeing_analytics_test. */
++declare(strict_types=1);
++if (getenv('DB_NAME') !== 'wellbeing_analytics_test' || getenv('WBA_DISPOSABLE_TEST_DB') !== 'yes') { fwrite(STDERR,"Refusing to run against a non-disposable database.\n"); exit(2); }
++require_once __DIR__ . '/../lib/wellbeing_analytics.php';
++function expect($actual,$expected,string $name):void {if($actual!==$expected)throw new RuntimeException('FAIL: '.$name);echo "PASS: $name\n";}
++$pdo=db();
++$sql=file_get_contents(__DIR__ . '/../sql/2026-12-12-add-wellbeing-analytics.sql');
++$sql=preg_replace('/^--.*$/m','',$sql);
++foreach(explode(';',$sql) as $statement)if(trim($statement)!=='')$pdo->exec($statement);
++foreach(['wellbeing_usage_counts','wellbeing_answer_counts','wellbeing_analytics_receipts'] as $table){if((int)$pdo->query('SELECT COUNT(*) FROM '.$table)->fetchColumn()!==0)throw new RuntimeException('Integration test requires fresh empty analytics tables.');}
++$token=bin2hex(random_bytes(16));
++wba_record_event($token,'starts',['facebook','paid','demo','a']);wba_record_event($token,'starts',['facebook','paid','demo','a']);
++expect((int)$pdo->query("SELECT SUM(total) FROM wellbeing_usage_counts WHERE metric='starts'")->fetchColumn(),1,'duplicate journey request counted once');
++$answerToken=bin2hex(random_bytes(16));$rows=[['1.1','__n'],['1.1','1.1.a'],['1.1','1.1.b'],['__meta','__n']];
++wba_record_answers($answerToken,$rows);wba_record_answers($answerToken,$rows);
++expect((int)$pdo->query("SELECT SUM(total) FROM wellbeing_answer_counts WHERE question='1.1' AND choice='__n'")->fetchColumn(),1,'duplicate answer submission counted once');
++expect((int)$pdo->query("SELECT COUNT(*) FROM wellbeing_answer_counts")->fetchColumn(),4,'only independent marginal totals saved');
++expect((int)$pdo->query("SELECT COUNT(*) FROM wellbeing_usage_counts WHERE metric='starts' AND site='test'")->fetchColumn(),1,'test site isolation');
++$session=(object)['id'=>'cs_test_synthetic_123456789','metadata'=>['wp_analytics_site'=>'live'],'livemode'=>false,'payment_status'=>'paid','amount_total'=>3995];
++wba_verified_payment($session,'report_paid');wba_verified_payment($session,'report_paid');
++expect((int)$pdo->query("SELECT SUM(total) FROM wellbeing_usage_counts WHERE metric='report_paid' AND site='test'")->fetchColumn(),1,'verified test-mode payment counted once as Test');
++$session->id='cs_test_unpaid_synthetic_123456789';$session->payment_status='unpaid';wba_verified_payment($session,'report_paid');
++expect((int)$pdo->query("SELECT SUM(total) FROM wellbeing_usage_counts WHERE metric='report_paid'")->fetchColumn(),1,'unpaid checkout not counted');
++expect((int)$pdo->query("SELECT COUNT(*) FROM wellbeing_analytics_receipts WHERE expires_on IS NULL")->fetchColumn(),1,'permanent payment dedup separate from expiring random tokens');
++echo "All disposable-database checks passed.\n";
+--- /dev/null
++++ b/tests/wellbeing_analytics_check.sh
+@@ -0,0 +1,8 @@
++#!/bin/sh
++set -eu
++cd "$(dirname "$0")/.."
++node --test tests/wellbeing_analytics_client_test.cjs
++for f in lib/wellbeing_analytics.php api/wellbeing-analytics.php api/admin/wellbeing-profile.php checkout.php lib/wellbeing_report.php webhooks/stripe.php tests/wellbeing_analytics_test.php tests/wellbeing_analytics_db_test.php; do php -l "$f"; done
++php tests/wellbeing_scoring_test.php
++php tests/wellbeing_report_test.php
++php tests/wellbeing_analytics_test.php
