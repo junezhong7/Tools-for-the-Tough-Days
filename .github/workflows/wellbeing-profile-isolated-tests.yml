@@ -1,0 +1,46 @@
+name: Wellbeing Profile isolated review tests
+on:
+  push:
+    branches: [wellbeing-profile-review-test-20261212]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: disposable_ci_root_password
+          MYSQL_DATABASE: wellbeing_analytics_test
+          MYSQL_USER: wba_test
+          MYSQL_PASSWORD: disposable_ci_test_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply reviewed source patch (runner only)
+        run: |
+          git apply --check Wellbeing_Profile_Reporting.patch
+          git apply Wellbeing_Profile_Reporting.patch
+      - name: Browser client and report renderer unit tests
+        run: node --test tests/wellbeing_analytics_client_test.cjs
+      - name: Build PHP 8.2 environment, same Dockerfile as website
+        run: docker build --tag wba-review-test .
+      - name: PHP syntax and regressions
+        run: |
+          docker run --rm wba-review-test sh -c 'set -eu; for f in lib/wellbeing_analytics.php api/wellbeing-analytics.php api/admin/wellbeing-profile.php checkout.php lib/wellbeing_report.php webhooks/stripe.php tests/wellbeing_analytics_test.php tests/wellbeing_analytics_db_test.php; do php -l "$f"; done; php tests/wellbeing_scoring_test.php; php tests/wellbeing_report_test.php; php tests/wellbeing_analytics_test.php'
+      - name: Real isolated MySQL counters and payment replay tests
+        run: |
+          docker run --rm --network host \
+            -e DB_HOST=127.0.0.1 -e DB_PORT=3306 \
+            -e DB_NAME=wellbeing_analytics_test -e DB_USER=wba_test \
+            -e DB_PASS=disposable_ci_test_password -e DB_SSL_MODE=disable \
+            -e WBA_DISPOSABLE_TEST_DB=yes -e SITE_URL=https://synthetic.test.invalid \
+            wba-review-test php tests/wellbeing_analytics_db_test.php
